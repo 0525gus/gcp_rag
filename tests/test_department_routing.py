@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
 from settings_presets import NO_LEASES_OR_MAPPINGS
 
 from shared.config import Department, Settings, UnknownDriveError, _departments_from_json
-from shared.rag_engine import ImportOutcome
+from shared.gcp.rag_engine import ImportOutcome
 
 BASE = {
     "gcp_project_id": "p",

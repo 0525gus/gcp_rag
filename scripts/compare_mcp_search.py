@@ -13,7 +13,7 @@ from mcp.client.streamable_http import streamable_http_client
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-from shared.search_response import response_documents
+from shared.search.response import response_documents
 
 
 async def collect(url, questions, key, *, v2):

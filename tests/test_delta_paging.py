@@ -7,7 +7,7 @@ import pytest
 import yaml
 
 import services.sync.main as sync_main
-from shared.drive import DriveClient
+from shared.gcp.drive import DriveClient
 from shared.models import DriveChange
 
 ROOT = Path(__file__).resolve().parents[1]

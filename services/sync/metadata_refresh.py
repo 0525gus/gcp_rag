@@ -6,13 +6,13 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException
 
-from shared.drive import DriveClient
-from shared.gcs import GcsClient
+from shared.gcp.drive import DriveClient
+from shared.gcp.gcs import GcsClient
+from shared.gcp.task_queue import IndexTaskQueue
 from shared.hashing import sha256_text
-from shared.index_guard import document_mutation
+from shared.indexing.guard import document_mutation
+from shared.indexing.path_context import build_breadcrumb_markdown
 from shared.models import DocStatus
-from shared.path_context import build_breadcrumb_markdown
-from shared.task_queue import IndexTaskQueue
 
 logger = logging.getLogger("sync_service")
 
@@ -173,7 +173,7 @@ def _park(store, settings, fid, error):
 
 
 def run_page(job_id, *, base, settings_for_drive, source_uris, index):
-    from shared.firestore_state import DocStateStore
+    from shared.gcp.firestore_state import DocStateStore
 
     store = DocStateStore(base)
     ref = store._db.collection(base.sync_job_collection).document(job_id)

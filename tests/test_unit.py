@@ -13,9 +13,9 @@ sys.path.insert(0, str(ROOT))
 from services.parser.cleanup import cleanup_markdown, to_nfc
 from services.parser.quality_gate import ParseMetrics, evaluate_quality
 from shared.config import Settings
-from shared.gcs import GcsClient
+from shared.convert.mime_types import RouteKind, classify_route, is_hwp_family, is_hwpx
+from shared.gcp.gcs import GcsClient
 from shared.hashing import sha256_text
-from shared.mime_types import RouteKind, classify_route, is_hwp_family, is_hwpx
 
 
 def test_nfc_normalization():
@@ -72,7 +72,7 @@ def test_macro_enabled_xlsx_reaches_the_spreadsheet_branch():
 
 
 def test_sidecar_only_mimes_are_a_subset_of_file_copy():
-    from shared.mime_types import FILE_COPY_MIME, SIDECAR_ONLY_MIME
+    from shared.convert.mime_types import FILE_COPY_MIME, SIDECAR_ONLY_MIME
 
     assert SIDECAR_ONLY_MIME <= FILE_COPY_MIME
 
@@ -111,7 +111,7 @@ def test_sha256_stable():
 
 
 def test_path_breadcrumb_bundle():
-    from shared.path_context import (
+    from shared.indexing.path_context import (
         build_breadcrumb_markdown,
         build_path_context,
         strip_breadcrumb,
@@ -172,7 +172,7 @@ def test_path_breadcrumb_bundle():
 
 def test_search_postprocess():
     from shared.models import SearchHit, SearchSource
-    from shared.search_postprocess import (
+    from shared.search.postprocess import (
         extract_file_id,
         postprocess_hits,
         unescape_chunk_text,
@@ -215,7 +215,7 @@ def test_search_postprocess():
 
 
 def test_folder_allowlist_ancestry():
-    from shared.folder_scope import is_under_folder_allowlist
+    from shared.indexing.folder_scope import is_under_folder_allowlist
 
     tree = {
         "file1": ["sub"],

@@ -100,7 +100,7 @@ class _Rag:
         return len(ids)
 
     def import_from_gcs(self, uris):
-        from shared.rag_engine import ImportOutcome
+        from shared.gcp.rag_engine import ImportOutcome
 
         _Rag.calls.append(("import", self.corpus_name, list(uris)))
         return ImportOutcome(

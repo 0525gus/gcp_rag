@@ -1,6 +1,6 @@
 import json
 
-from shared.model_reranker import RerankRecord, cross_encoder_order, llm_reranker_order
+from shared.search.model_reranker import RerankRecord, cross_encoder_order, llm_reranker_order
 
 
 class _Response:

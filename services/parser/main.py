@@ -27,10 +27,10 @@ from services.parser.quality_gate import (
     evaluate_quality,
 )
 from shared.config import get_settings
-from shared.gcs import GcsClient, parse_gs_uri
+from shared.convert.mime_types import is_hwpx
+from shared.gcp.gcs import GcsClient, parse_gs_uri
 from shared.hashing import sha256_text
 from shared.logging_config import setup_logging
-from shared.mime_types import is_hwpx
 from shared.models import ParseResult, ParseRoute
 
 setup_logging()

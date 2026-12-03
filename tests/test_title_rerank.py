@@ -1,6 +1,6 @@
 import pytest
 
-from shared.lexical_rerank import (
+from shared.search.lexical_rerank import (
     Bm25Index,
     TitleBm25Index,
     bm25_scores,

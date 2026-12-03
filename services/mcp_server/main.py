@@ -25,32 +25,32 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 from shared.config import get_settings
-from shared.firestore_state import DocStateStore
-from shared.html_text import clean_html_evidence
-from shared.lexical_rerank import normalize_title, rrf_rerank
+from shared.convert.html_text import clean_html_evidence
+from shared.gcp.firestore_state import DocStateStore
+from shared.gcp.rag_engine import RagEngineClient
 from shared.logging_config import setup_logging
-from shared.mcp_routing import RouteRegistry, SearchScope
-from shared.model_reranker import (
+from shared.models import DocStatus
+from shared.search.fusion import rrf_merge_hit_lists
+from shared.search.lexical_rerank import normalize_title, rrf_rerank
+from shared.search.mcp_routing import RouteRegistry, SearchScope
+from shared.search.model_reranker import (
     RerankRecord,
     cross_encoder_order,
     llm_reranker_order,
 )
-from shared.models import DocStatus
-from shared.query_rewriter import rewrite_query, should_rewrite_query
-from shared.rag_engine import RagEngineClient
-from shared.retrieval_channels import RETRIEVAL_CHANNELS, rank_channel
-from shared.search_fusion import rrf_merge_hit_lists
-from shared.search_postprocess import (
+from shared.search.postprocess import (
     citation_label,
     postprocess_hits,
 )
-from shared.search_response import (
+from shared.search.query_rewriter import rewrite_query, should_rewrite_query
+from shared.search.response import (
     EvidenceDocument,
     SearchResponse,
     build_search_response,
     current_date_kst,
 )
-from shared.source_links import citation_links
+from shared.search.retrieval_channels import RETRIEVAL_CHANNELS, rank_channel
+from shared.search.source_links import citation_links
 
 setup_logging()
 logger = logging.getLogger("mcp_server")

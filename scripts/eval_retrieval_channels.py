@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 
 from scripts.dept_config import build_env
 from scripts.eval_golden import evidence_recall, normalize_golden
-from shared.retrieval_channels import RETRIEVAL_CHANNELS
+from shared.search.retrieval_channels import RETRIEVAL_CHANNELS
 
 DEFAULT_SNAPSHOT = ROOT / "tests" / "frozen" / "golden200-2026-09-13"
 SPLIT_FILES = {

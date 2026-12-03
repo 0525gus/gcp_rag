@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.dept_config import build_env
-from shared.search_response import response_documents
+from shared.search.response import response_documents
 
 DEFAULT_TOP_K = 5
 

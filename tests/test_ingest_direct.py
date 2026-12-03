@@ -16,7 +16,7 @@ openpyxl = pytest.importorskip("openpyxl")
 import services.sync.main as sync_main
 from services.sync.main import IngestBody, _ingest_direct
 from shared.config import Settings
-from shared.path_context import PathContext
+from shared.indexing.path_context import PathContext
 
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -310,7 +310,7 @@ def test_split_pdf_parts_are_not_measured_against_the_original_size(monkeypatch)
 
 
 def test_unsplittable_oversized_pdf_still_goes_to_split_queue(monkeypatch) -> None:
-    from shared.pdf_split import PdfSplitError
+    from shared.convert.pdf_split import PdfSplitError
 
     def _boom(data, limit):
         raise PdfSplitError("깨진 PDF")

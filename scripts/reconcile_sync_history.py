@@ -17,10 +17,10 @@ from google.api_core.exceptions import GoogleAPICallError
 from google.cloud import firestore, storage
 from google.oauth2.credentials import Credentials
 
-from shared.index_guard import document_version
-from shared.index_results import classify_files, summary
+from shared.indexing.guard import document_version
+from shared.indexing.rag_import_result import parse_import_results
+from shared.indexing.results import classify_files, summary
 from shared.models import DocState
-from shared.rag_import_result import parse_import_results
 
 
 def main():

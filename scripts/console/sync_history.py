@@ -700,7 +700,7 @@ def _sync_run_file_review(project, database, token, run):
     status, body, _ = gcp_cli.http_json(
         base + "sync_run_reviews/" + quote(run["executionId"], safe=""), token, timeout=10)
     if status == 404:
-        from shared.index_results import classify_files, summary
+        from shared.indexing.results import classify_files, summary
 
         match = re.search(r"jobId=([a-f0-9]{32})", run.get("error") or "")
         if not match:

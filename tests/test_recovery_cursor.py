@@ -9,7 +9,7 @@ from services.sync.main import (
     _reindex_pending_sync,
     retry_failed,
 )
-from shared.firestore_state import DocStateStore
+from shared.gcp.firestore_state import DocStateStore
 from shared.models import DocStatus
 
 

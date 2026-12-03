@@ -1,4 +1,4 @@
-from shared.index_results import classify_files, summary
+from shared.indexing.results import classify_files, summary
 
 
 def classify(evidence, parts=None, version=True, audience="STUDENT"):

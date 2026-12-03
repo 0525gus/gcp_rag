@@ -11,9 +11,9 @@ from fastapi.responses import JSONResponse
 
 from scripts import dept_config, gcp_cli
 from scripts.console import cloud_registry, core
-from shared.post_metadata import parse_post_metadata
-from shared.search_postprocess import extract_file_id
-from shared.source_links import citation_view_uri
+from shared.indexing.post_metadata import parse_post_metadata
+from shared.search.postprocess import extract_file_id
+from shared.search.source_links import citation_view_uri
 
 router = APIRouter()
 

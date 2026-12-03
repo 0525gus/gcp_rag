@@ -6,10 +6,10 @@ from fake_firestore import MemoryDb
 from fastapi import HTTPException
 
 from services.sync import metadata_refresh as m
-from shared import firestore_state
 from shared.config import Settings
+from shared.gcp import firestore_state
+from shared.indexing.path_context import build_path_context
 from shared.models import DocState, DocStatus, DriveChange
-from shared.path_context import build_path_context
 
 
 def base():

@@ -128,7 +128,7 @@ class _CountingDrive:
         return b"x" * 1024
 
     def resolve_path_context(self, _fid: str, name: str):
-        from shared.path_context import build_path_context
+        from shared.indexing.path_context import build_path_context
 
         return build_path_context(["f"], name)
 
@@ -238,7 +238,7 @@ def test_hwp_source_is_capped_by_memory_limit_not_the_markdown_limit() -> None:
 
 
 def test_drive_size_string_is_parsed() -> None:
-    from shared.drive import parse_drive_size
+    from shared.gcp.drive import parse_drive_size
 
     assert parse_drive_size("12345") == 12345
     assert parse_drive_size(None) is None
@@ -269,7 +269,7 @@ def _hash_unchanged_drive():
             return b"hello world"
 
         def resolve_path_context(self, _fid: str, name: str):
-            from shared.path_context import build_path_context
+            from shared.indexing.path_context import build_path_context
 
             return build_path_context([], name)
 

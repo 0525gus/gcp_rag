@@ -12,12 +12,12 @@ from agentplatform import rag
 from google.api_core import exceptions as gcp_exceptions
 
 from shared.config import Settings, get_settings
-from shared.gcs import GcsClient, gs_uri
-from shared.index_guard import check_active_mutation
+from shared.gcp.gcs import GcsClient, gs_uri
+from shared.indexing.guard import check_active_mutation
+from shared.indexing.rag_import_result import RagImportResult, parse_import_results
+from shared.indexing.rag_mapping import RagFileMapping, RagFileMappingStore
 from shared.models import SearchHit, SearchSource
-from shared.rag_import_result import RagImportResult, parse_import_results
-from shared.rag_mapping import RagFileMapping, RagFileMappingStore
-from shared.search_postprocess import extract_file_id, unescape_chunk_text
+from shared.search.postprocess import extract_file_id, unescape_chunk_text
 
 logger = logging.getLogger(__name__)
 

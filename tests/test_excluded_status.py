@@ -9,7 +9,7 @@ if str(ROOT) not in sys.path:
 
 from scripts.cleanup_orphans import _LIVE_STATUSES, classify
 from services.sync.main import ReconcileBody, _route_file_meta, reconcile
-from shared.mime_types import RouteKind
+from shared.convert.mime_types import RouteKind
 from shared.models import DocState, DocStatus
 
 

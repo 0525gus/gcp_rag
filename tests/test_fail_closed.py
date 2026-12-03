@@ -8,10 +8,10 @@ from google.api_core.exceptions import NotFound, PermissionDenied, ResourceExhau
 from settings_presets import NO_LEASES_OR_MAPPINGS
 
 import services.sync.main as sync_main
-import shared.rag_engine as rag_engine
+import shared.gcp.rag_engine as rag_engine
 from shared.config import Department, Settings, _departments_from_json
+from shared.gcp.rag_engine import ImportOutcome, RagEngineClient
 from shared.models import Audience, DocState
-from shared.rag_engine import ImportOutcome, RagEngineClient
 
 
 def rag_client(workers=1):

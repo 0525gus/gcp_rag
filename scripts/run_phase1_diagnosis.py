@@ -26,13 +26,13 @@ if str(ROOT) not in sys.path:
 
 from scripts.eval_retrieval_channels import DEFAULT_SNAPSHOT, SPLIT_FILES, load_snapshot
 from shared.config import Settings
-from shared.firestore_state import DocStateStore
-from shared.gcs import GcsClient, gs_uri
-from shared.lexical_rerank import Bm25Index, TitleBm25Index, normalize_title
-from shared.metadata_rank import metadata_feature_scores
+from shared.gcp.firestore_state import DocStateStore
+from shared.gcp.gcs import GcsClient, gs_uri
 from shared.models import DocState
-from shared.search_postprocess import extract_file_id
-from shared.temporal_rank import temporal_scores
+from shared.search.lexical_rerank import Bm25Index, TitleBm25Index, normalize_title
+from shared.search.metadata_rank import metadata_feature_scores
+from shared.search.postprocess import extract_file_id
+from shared.search.temporal_rank import temporal_scores
 
 K_VALUES = (50, 100, 200)
 VECTOR_MAX_K = 100  # Vertex RAG retrieveContexts API maximum; do not synthesize k=200.
@@ -276,7 +276,7 @@ def _rag_file_counts(access_token: str, settings: Settings) -> dict[str, int]:
 
 
 def _source_names(gcs: GcsClient, indexed_ids: set[str]) -> dict[str, list[str]]:
-    from shared.search_postprocess import extract_file_id
+    from shared.search.postprocess import extract_file_id
 
     names: dict[str, list[str]] = {file_id: [] for file_id in indexed_ids}
     bucket = gcs._client.bucket(gcs.settings.gcs_source_bucket)

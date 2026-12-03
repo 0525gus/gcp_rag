@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import common_config, gcp_cli
 from scripts.mcp_registry import RegistryAdmin
-from shared.search_response import response_documents
+from shared.search.response import response_documents
 
 logging.disable(logging.CRITICAL)
 QUESTIONS = ["장학금 신청 안내", "수강신청 일정", "졸업 요건", "휴학 복학 신청",

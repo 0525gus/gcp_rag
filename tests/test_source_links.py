@@ -1,6 +1,6 @@
 import pytest
 
-from shared.source_links import citation_view_uri
+from shared.search.source_links import citation_view_uri
 
 
 @pytest.mark.parametrize("kind", ["document", "spreadsheets", "presentation"])

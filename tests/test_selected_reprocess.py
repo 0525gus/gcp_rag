@@ -14,7 +14,7 @@ from test_index_issues import Db
 from scripts import common_config, dept_gui, gcp_cli
 from scripts.console import core, drive_lookup, issue_routes, sync_history
 from services.sync import main as sync
-from shared.firestore_state import DocStateStore
+from shared.gcp.firestore_state import DocStateStore
 from shared.models import DocState, DocStatus
 
 

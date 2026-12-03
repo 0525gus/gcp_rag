@@ -33,7 +33,7 @@ def _index_issue_context(code: str):
 def _index_issue_evidence(file_id: str, config: dict, common: dict, detail: dict) -> list[dict]:
     from datetime import timedelta
 
-    from shared.rag_import_result import parse_import_results
+    from shared.indexing.rag_import_result import parse_import_results
 
     jobs = detail.get("jobs") or []
     metadata_bucket = str(common.get("RAG_METADATA_BUCKET") or "")

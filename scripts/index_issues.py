@@ -8,8 +8,8 @@ from urllib.parse import quote
 
 from google.cloud.firestore_v1.base_query import FieldFilter
 
-from shared.mime_types import IMAGE_OCR_MIME, RouteKind, classify_route
-from shared.ocr_status import is_empty_ocr_error
+from shared.convert.mime_types import IMAGE_OCR_MIME, RouteKind, classify_route
+from shared.convert.ocr_status import is_empty_ocr_error
 
 LABELS = {
     "PENDING": "처리 대기", "PARSED": "색인 완료 미확인", "FAILED": "처리 오류",

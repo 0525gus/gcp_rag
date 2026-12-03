@@ -1,6 +1,6 @@
 from fake_firestore import MemoryDb
 
-from shared.firestore_state import DocStateStore
+from shared.gcp.firestore_state import DocStateStore
 from shared.models import DocState, DocStatus
 
 

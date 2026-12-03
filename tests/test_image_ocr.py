@@ -12,10 +12,10 @@ from services.parser import image_ocr
 from services.parser import main as parser
 from services.sync import main as sync
 from shared.config import Settings, _departments_from_json
-from shared.mime_types import IMAGE_OCR_MAX_BYTES, RouteKind, classify_route
+from shared.convert.mime_types import IMAGE_OCR_MAX_BYTES, RouteKind, classify_route
+from shared.gcp.rag_engine import ImportOutcome, RagEngineClient
+from shared.indexing.path_context import build_path_context
 from shared.models import Audience, DocState, DocStatus, DriveChange, ParseRoute
-from shared.path_context import build_path_context
-from shared.rag_engine import ImportOutcome, RagEngineClient
 
 
 def image_bytes(fmt="PNG"):
@@ -255,8 +255,7 @@ def test_parser_ocr_requires_explicit_opt_in_and_caps_download(monkeypatch):
 
 
 def test_drive_download_stops_at_cap(monkeypatch):
-    from shared import drive as drive_module
-
+    from shared.gcp import drive as drive_module
     def downloader(buffer, request, chunksize):
         def next_chunk(**kwargs):
             buffer.write(b"x" * 11)

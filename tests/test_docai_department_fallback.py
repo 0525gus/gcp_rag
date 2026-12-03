@@ -13,7 +13,7 @@ from services.parser.quality_gate import ParseMetrics
 from services.parser.rhwp_parser import ParseOutput
 from services.sync import main as sync
 from shared.config import Settings, _departments_from_json
-from shared.path_context import build_path_context
+from shared.indexing.path_context import build_path_context
 
 
 def test_department_choice_round_trips_without_inheriting_global_flag(tmp_path, monkeypatch):

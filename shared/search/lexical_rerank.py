@@ -4,8 +4,8 @@ import math
 import re
 from collections import Counter
 
-from shared.metadata_rank import metadata_feature_scores
-from shared.temporal_rank import temporal_scores
+from shared.search.metadata_rank import metadata_feature_scores
+from shared.search.temporal_rank import temporal_scores
 
 _TOKEN = re.compile(r"[가-힣]+|[a-zA-Z]+|\d+")
 _RRF_K = 60.0

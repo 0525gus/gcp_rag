@@ -22,8 +22,8 @@ from services.parser.quality_gate import (
 )
 from shared.config import Settings
 from shared.hashing import sha256_text
+from shared.indexing.path_context import PathContext
 from shared.models import DocStatus
-from shared.path_context import PathContext
 
 # Drive 가 실제로 붙이는 MIME. 확장자로 추측하면 라우트가 달라져 검증이 무의미해진다.
 EXT_MIME = {

@@ -16,10 +16,10 @@ if str(ROOT) not in sys.path:
 from scripts._env import force_utf8_stdout
 from scripts.dept_config import load_config_env
 from shared.config import Settings, get_settings
-from shared.gcs import GcsClient, gs_uri
+from shared.gcp.gcs import GcsClient, gs_uri
 from shared.logging_config import setup_logging
 from shared.models import DocStatus
-from shared.search_postprocess import extract_file_id
+from shared.search.postprocess import extract_file_id
 
 logger = logging.getLogger("cleanup_orphans")
 
@@ -65,7 +65,7 @@ def classify(
 
 
 def _load_doc_status(settings: Settings) -> dict[str, str]:
-    from shared.firestore_state import DocStateStore
+    from shared.gcp.firestore_state import DocStateStore
 
     return DocStateStore(settings).all_statuses()
 

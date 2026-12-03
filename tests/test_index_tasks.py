@@ -7,11 +7,11 @@ import pytest
 from fake_firestore import MemoryDb
 
 import services.sync.main as sync_main
-from shared.firestore_state import DocStateStore
-from shared.index_guard import document_version, routing_version
+from shared.gcp.firestore_state import DocStateStore
+from shared.gcp.rag_engine import ImportOutcome
+from shared.gcp.task_queue import IndexTaskQueue
+from shared.indexing.guard import document_version, routing_version
 from shared.models import DocState, DocStatus
-from shared.rag_engine import ImportOutcome
-from shared.task_queue import IndexTaskQueue
 
 FILE_ID = "1eetIrUEnpmrFEn9ui2fQ6Yfr2piiBKrv"
 
