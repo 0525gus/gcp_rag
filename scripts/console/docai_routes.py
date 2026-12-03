@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from scripts import docai_setup, gcp_cli
-from scripts.console import core, provisioning
+from scripts.console import core
 
 router = APIRouter()
 
@@ -93,7 +93,7 @@ async def enable_docai_api(request: Request) -> JSONResponse:
     try:
         project = payload.get("projectId") if isinstance(payload, dict) else ""
         _DOCAI_SETUP.base(project, "ocr", "us")
-        provisioning._enable_gcloud_service("documentai.googleapis.com", project)
+        gcp_cli.enable_service("documentai.googleapis.com", project)
         return JSONResponse({"enabled": True})
     except (ValueError, RuntimeError) as exc:
         return JSONResponse({"error": {"message": str(exc)[:400]}}, status_code=422)

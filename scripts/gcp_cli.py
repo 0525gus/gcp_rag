@@ -146,3 +146,29 @@ def http_post_json(
 
 def http_delete_json(url: str, token: str = "", timeout: int = 10) -> tuple[int, Any, int]:
     return _http("DELETE", url, None, token, timeout)
+
+
+def enabled_services(project: str) -> tuple[bool, set[str]]:
+    ok, raw = gcloud_json(
+        ["services", "list", "--enabled", f"--project={project}"], timeout=30
+    )
+    if not ok or not isinstance(raw, list):
+        return False, set()
+    names: set[str] = set()
+    for item in raw:
+        if isinstance(item, dict):
+            name = str(item.get("config", {}).get("name") or item.get("name") or "")
+            names.add(name.rsplit("/services/", 1)[-1] if "/services/" in name else name)
+    return True, {name for name in names if name}
+
+
+def enable_service(service: str, project: str) -> None:
+    gcloud = gcloud_executable()
+    if not gcloud:
+        raise RuntimeError("gcloud를 찾을 수 없습니다.")
+    ok, output = run_command(
+        [gcloud, "services", "enable", service, f"--project={project}", "--quiet"],
+        timeout=180,
+    )
+    if not ok:
+        raise RuntimeError((output or f"{service} 활성화에 실패했습니다.")[-400:])

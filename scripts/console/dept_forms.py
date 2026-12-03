@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from scripts import dept_config
-from scripts.console import cloud_registry, core, provisioning, runtime_deploy
+from scripts.console import cloud_registry, core, dept_provisioning, runtime_deploy
 
 router = APIRouter()
 
@@ -266,7 +266,7 @@ def create_department(
 
 
 def _merge_live_resource_validation(candidate: dict[str, Any], result: dict[str, Any]) -> None:
-    options = provisioning._department_resource_options(core._common())
+    options = dept_provisioning.resource_options(core._common())
     corpus_names = {item["name"] for item in options["corpora"]}
     bucket_names = {item["name"] for item in options["buckets"]}
     error = str(options.get("error") or "")

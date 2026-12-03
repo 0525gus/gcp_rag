@@ -16,14 +16,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.console import (
+    common_provisioning,
     core,
     corpus_chat,
     dept_forms,
+    dept_provisioning,
     docai_routes,
     drive_lookup,
     environment_setup,
     issue_routes,
-    provisioning,
     runtime_deploy,
     sa_repair,
     status_checks,
@@ -57,7 +58,8 @@ def session() -> dict[str, Any]:
 
 app.include_router(issue_routes.router)
 app.include_router(dept_forms.router)
-app.include_router(provisioning.router)
+app.include_router(dept_provisioning.router)
+app.include_router(common_provisioning.router)
 app.include_router(runtime_deploy.router)
 app.include_router(teardown_flow.router)
 app.include_router(environment_setup.router)
