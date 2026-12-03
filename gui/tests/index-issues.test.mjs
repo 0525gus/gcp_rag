@@ -200,9 +200,11 @@ test("held documents explain OCR disabled, historical omission, missing setup an
     {...item("unsupported"), status:"SKIPPED", reasonCode:"UNSUPPORTED_FORMAT", mimeType:"image/gif"},
     {...item("setup"), status:"FAILED", reason:"IMAGE_OCR_FAILED:500:OCR_NOT_CONFIGURED"},
     {...item("photo"), status:"FAILED", reason:"IMAGE_OCR_FAILED:422:OCR_EMPTY_TEXT"},
+    {...item("post"), status:"FAILED", reason:"METADATA_REFRESH_FAILED: metadata reindex incomplete"},
   ];
   s.ui.renderIndexIssues();
   const html=s.$("#indexIssuesList").innerHTML;
+  assert.match(html,/게시글 정보 갱신 실패/);
   assert.match(html,/옵션이 꺼져/);
   assert.match(html,/이전 처리에서 이미지 OCR/);
   assert.match(html,/지원하지 않는 파일 형식 · image\/gif/);

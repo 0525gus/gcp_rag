@@ -258,6 +258,7 @@
     if (code === "UNSUPPORTED_FORMAT") return `지원하지 않는 파일 형식 · ${item.mimeType || "형식 미상"}. 지원 형식으로 변환한 뒤 다시 등록하세요.`;
     if (code === "OCR_EMPTY_TEXT" || reason.includes("OCR_EMPTY_TEXT")) return "처리 보류 · OCR 텍스트 없음. 자동 재시도에서 제외합니다. 원본이 바뀌거나 수동 재처리하면 다시 확인합니다.";
     if (reason.includes("OCR_NOT_CONFIGURED")) return "Document AI OCR 연결 안 됨 · 공통 셋업에서 OCR 프로세서를 설정하고 적용한 뒤 재처리하세요.";
+    if (reason.startsWith("METADATA_REFRESH_FAILED")) return "게시글 정보 갱신 실패 · metadata.json의 제목·주소를 반영하지 못해 검색에는 이전 정보로 남아 있습니다. 다음 동기화가 다시 시도하며, 계속 실패하면 이 문서만 재처리하세요.";
     return reason || "상세 내역에서 처리 사유를 확인하세요.";
   }
 
