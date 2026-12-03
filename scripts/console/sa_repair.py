@@ -12,7 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from scripts import gcp_cli
-from scripts.console import core, drive_lookup, environment_setup, provisioning
+from scripts.console import core, drive_lookup, environment_setup
 from scripts.run_store import RunStore
 
 router = APIRouter()
@@ -63,7 +63,7 @@ def drive_service_account_status(project: str) -> dict[str, Any]:
         return result
     result["serviceAccount"] = service_account
 
-    services_ok, enabled = provisioning._gcloud_enabled_services(project)
+    services_ok, enabled = gcp_cli.enabled_services(project)
     if services_ok and COMPUTE_SERVICE not in enabled:
         result["issues"].append("computeApi")
     if services_ok and IAM_CREDENTIALS_SERVICE not in enabled:
@@ -203,7 +203,7 @@ def _execute_sa_repair_run(run_id: str) -> None:
         _SA_REPAIRS.update_item(run_id, key, status="RUNNING", detail="진행 중")
         try:
             if step["kind"] == "service":
-                provisioning._enable_gcloud_service(step["target"], project)
+                gcp_cli.enable_service(step["target"], project)
             else:
                 _grant_service_account_role(
                     step["target"], step["member"], step["role"], project

@@ -20,10 +20,11 @@ from fastapi.testclient import TestClient
 from scripts import dept_config, dept_gui, gcp_cli
 from scripts.console import (
     cloud_registry,
+    common_provisioning,
     core,
+    dept_provisioning,
     drive_lookup,
     environment_setup,
-    provisioning,
     runtime_deploy,
     sa_repair,
     status_checks,
@@ -90,8 +91,8 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(sync_history, "_deployed_sync_department_map", dict)
     monkeypatch.setattr(dept_config, "registry_configs", lambda: copy.deepcopy(departments))
     monkeypatch.setattr(
-        provisioning,
-        "_department_resource_options",
+        dept_provisioning,
+        "resource_options",
         lambda common: {
             "corpora": [
                 {
@@ -114,7 +115,7 @@ def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     )
     core._LATEST.clear()
     for store in (
-        status_checks._STATUS_RUNS, provisioning._PROVISIONS, provisioning._COMMON_PROVISIONS, sa_repair._SA_REPAIRS,
+        status_checks._STATUS_RUNS, dept_provisioning._PROVISIONS, common_provisioning._COMMON_PROVISIONS, sa_repair._SA_REPAIRS,
         runtime_deploy._MCP_DEPLOYS, runtime_deploy._COMMON_RUNTIME_DEPLOYS, teardown_flow._TEARDOWNS,
     ):
         store.clear()
@@ -823,8 +824,8 @@ def test_resource_plan_and_provision_run_create_selected_resources(
         corpus_id = "staff-created" if "교직원" in display_name else "student-created"
         return f"projects/{project}/locations/{region}/ragCorpora/{corpus_id}"
 
-    monkeypatch.setattr(provisioning, "_create_bucket_resource", fake_bucket)
-    monkeypatch.setattr(provisioning, "_create_corpus_resource", fake_corpus)
+    monkeypatch.setattr(dept_provisioning, "_create_bucket_resource", fake_bucket)
+    monkeypatch.setattr(dept_provisioning, "_create_corpus_resource", fake_corpus)
 
     planned = client.post(
         "/api/v1/departments/resource-plans",
@@ -927,7 +928,7 @@ def test_corpus_creation_uses_multilingual_embedding(monkeypatch: pytest.MonkeyP
 
     monkeypatch.setattr(gcp_cli, "http_post_json", fake_post)
 
-    name = provisioning._create_corpus_resource(
+    name = dept_provisioning._create_corpus_resource(
         "컴퓨터공학부 · 교직원", "project-test", "asia-northeast3", "caller-token"
     )
 
@@ -955,7 +956,7 @@ def test_corpus_creation_surfaces_google_error(monkeypatch: pytest.MonkeyPatch) 
     )
 
     with pytest.raises(RuntimeError, match="Embedding model is not available"):
-        provisioning._create_corpus_resource(
+        dept_provisioning._create_corpus_resource(
             "cs-rag-corpus-staff", "project-test", "asia-northeast3", "caller-token"
         )
 
@@ -1987,7 +1988,7 @@ def test_common_resource_plan_reports_missing_apis_without_touching_gcp(
     client, headers = _client()
     _bootstrap(monkeypatch)
     monkeypatch.setattr(environment_setup, "_gcloud_project_resources", _no_resources)
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda project: (True, set()))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda project: (True, set()))
     monkeypatch.setattr(
         sa_repair,
         "drive_service_account_status",
@@ -2015,7 +2016,7 @@ def test_common_resource_plan_reports_missing_apis_without_touching_gcp(
     assert response.status_code == 200
     body = response.json()
     assert {item["name"] for item in body["services"]} == {
-        item["name"] for item in provisioning.COMMON_REQUIRED_SERVICES
+        item["name"] for item in common_provisioning.COMMON_REQUIRED_SERVICES
     }
     assert "workflowexecutions.googleapis.com" in {item["name"] for item in body["services"]}
     assert all(item["enabled"] is False for item in body["services"])
@@ -2046,8 +2047,8 @@ def test_common_resource_plan_marks_existing_resources_as_skipped(
         },
     )
     monkeypatch.setattr(
-        provisioning,
-        "_gcloud_enabled_services",
+        gcp_cli,
+        "enabled_services",
         lambda project: (True, {"artifactregistry.googleapis.com"}),
     )
 
@@ -2092,11 +2093,11 @@ def test_common_provisioning_enables_apis_before_creating(
     _bootstrap(monkeypatch)
     _common_sa_ready(monkeypatch)
     monkeypatch.setattr(environment_setup, "_gcloud_project_resources", _no_resources)
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda project: (True, set()))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda project: (True, set()))
     calls: list[str] = []
     monkeypatch.setattr(
-        provisioning,
-        "_enable_gcloud_service",
+        gcp_cli,
+        "enable_service",
         lambda service, project: calls.append(f"enable:{service}"),
     )
 
@@ -2108,8 +2109,8 @@ def test_common_provisioning_enables_apis_before_creating(
         calls.append(f"db:{name}")
         return name
 
-    monkeypatch.setattr(provisioning, "_create_artifact_repo_resource", fake_repo)
-    monkeypatch.setattr(provisioning, "_create_firestore_database_resource", fake_db)
+    monkeypatch.setattr(common_provisioning, "_create_artifact_repo_resource", fake_repo)
+    monkeypatch.setattr(common_provisioning, "_create_firestore_database_resource", fake_db)
 
     plan = client.post(
         "/api/v1/common-config/resource-plans",
@@ -2148,10 +2149,10 @@ def test_common_provisioning_runs_required_apis_in_declared_order(
             "firestoreError": "",
         },
     )
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda project: (True, set()))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda project: (True, set()))
     enabled: list[str] = []
     monkeypatch.setattr(
-        provisioning, "_enable_gcloud_service", lambda service, project: enabled.append(service)
+        gcp_cli, "enable_service", lambda service, project: enabled.append(service)
     )
 
     plan = client.post(
@@ -2169,7 +2170,7 @@ def test_common_provisioning_runs_required_apis_in_declared_order(
     )
 
     assert run["status"] == "COMPLETED"
-    assert enabled == [item["name"] for item in provisioning.COMMON_REQUIRED_SERVICES]
+    assert enabled == [item["name"] for item in common_provisioning.COMMON_REQUIRED_SERVICES]
 
 
 def test_common_provisioning_grants_and_verifies_token_creator(
@@ -2189,9 +2190,9 @@ def test_common_provisioning_grants_and_verifies_token_creator(
             "firestoreError": "",
         },
     )
-    all_services = {item["name"] for item in provisioning.COMMON_REQUIRED_SERVICES}
+    all_services = {item["name"] for item in common_provisioning.COMMON_REQUIRED_SERVICES}
     monkeypatch.setattr(
-        provisioning, "_gcloud_enabled_services", lambda project: (True, all_services)
+        gcp_cli, "enabled_services", lambda project: (True, all_services)
     )
     checks = [
         {
@@ -2263,7 +2264,7 @@ def test_common_provisioning_skips_creation_when_api_enable_fails(
     _bootstrap(monkeypatch)
     _common_sa_ready(monkeypatch)
     monkeypatch.setattr(environment_setup, "_gcloud_project_resources", _no_resources)
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda project: (True, set()))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda project: (True, set()))
 
     def fake_enable(service: str, project: str) -> None:
         if service == "firestore.googleapis.com":
@@ -2272,11 +2273,11 @@ def test_common_provisioning_skips_creation_when_api_enable_fails(
     def fail_db(name: str, project: str, region: str) -> str:
         pytest.fail("API 활성화 실패 후에는 생성하면 안 된다")
 
-    monkeypatch.setattr(provisioning, "_enable_gcloud_service", fake_enable)
+    monkeypatch.setattr(gcp_cli, "enable_service", fake_enable)
     monkeypatch.setattr(
-        provisioning, "_create_artifact_repo_resource", lambda name, project, region: name
+        common_provisioning, "_create_artifact_repo_resource", lambda name, project, region: name
     )
-    monkeypatch.setattr(provisioning, "_create_firestore_database_resource", fail_db)
+    monkeypatch.setattr(common_provisioning, "_create_firestore_database_resource", fail_db)
 
     plan = client.post(
         "/api/v1/common-config/resource-plans",
@@ -2318,11 +2319,11 @@ def test_common_provisioning_plan_is_single_use(
         },
     )
     monkeypatch.setattr(
-        provisioning,
-        "_gcloud_enabled_services",
+        gcp_cli,
+        "enabled_services",
         lambda project: (True, {"artifactregistry.googleapis.com", "firestore.googleapis.com"}),
     )
-    monkeypatch.setattr(provisioning, "_enable_gcloud_service", lambda service, project: None)
+    monkeypatch.setattr(gcp_cli, "enable_service", lambda service, project: None)
 
     plan = client.post(
         "/api/v1/common-config/resource-plans",
@@ -2371,8 +2372,8 @@ def test_drive_sa_status_reports_ok_when_impersonation_succeeds(
     client, _ = _client()
     _sa_common(monkeypatch)
     monkeypatch.setattr(
-        provisioning,
-        "_gcloud_enabled_services",
+        gcp_cli,
+        "enabled_services",
         lambda p: (True, {"compute.googleapis.com", "iamcredentials.googleapis.com"}),
     )
     monkeypatch.setattr(gcp_cli, "gcloud_json", lambda args, timeout=12: (True, {}))
@@ -2395,8 +2396,8 @@ def test_drive_sa_status_flags_token_creator_when_impersonation_404(
     client, _ = _client()
     _sa_common(monkeypatch)
     monkeypatch.setattr(
-        provisioning,
-        "_gcloud_enabled_services",
+        gcp_cli,
+        "enabled_services",
         lambda p: (True, {"compute.googleapis.com", "iamcredentials.googleapis.com"}),
     )
     monkeypatch.setattr(gcp_cli, "gcloud_json", lambda args, timeout=12: (True, {}))
@@ -2423,7 +2424,7 @@ def test_drive_sa_status_flags_compute_api_on_fresh_project(
 ) -> None:
     client, _ = _client()
     _sa_common(monkeypatch)
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda p: (True, set()))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda p: (True, set()))
     monkeypatch.setattr(gcp_cli, "gcloud_json", lambda args, timeout=12: (False, "NOT_FOUND"))
 
     body = client.get("/api/v1/drive-service-account/status").json()
@@ -2438,7 +2439,7 @@ def test_drive_sa_repair_plan_lists_actions_without_applying(
 ) -> None:
     client, headers = _client()
     _sa_common(monkeypatch)
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda p: (True, set()))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda p: (True, set()))
     monkeypatch.setattr(gcp_cli, "gcloud_json", lambda args, timeout=12: (False, "NOT_FOUND"))
     monkeypatch.setattr(
         gcp_cli,
@@ -2464,8 +2465,8 @@ def test_drive_sa_repair_plan_refuses_when_already_ok(
     client, headers = _client()
     _sa_common(monkeypatch)
     monkeypatch.setattr(
-        provisioning,
-        "_gcloud_enabled_services",
+        gcp_cli,
+        "enabled_services",
         lambda p: (True, {"compute.googleapis.com", "iamcredentials.googleapis.com"}),
     )
     monkeypatch.setattr(gcp_cli, "gcloud_json", lambda args, timeout=12: (True, {}))
@@ -2488,12 +2489,12 @@ def test_drive_sa_repair_applies_then_reverifies(
     _sa_common(monkeypatch)
     enabled: set[str] = set()
     granted: list[str] = []
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda p: (True, set(enabled)))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda p: (True, set(enabled)))
     monkeypatch.setattr(
         gcp_cli, "gcloud_json", lambda args, timeout=12: (bool(enabled), {} if enabled else "NOT_FOUND")
     )
     monkeypatch.setattr(
-        provisioning, "_enable_gcloud_service", lambda service, project: enabled.add(service)
+        gcp_cli, "enable_service", lambda service, project: enabled.add(service)
     )
     monkeypatch.setattr(
         sa_repair,
@@ -2531,9 +2532,9 @@ def test_drive_sa_repair_plan_is_single_use(
 ) -> None:
     client, headers = _client()
     _sa_common(monkeypatch)
-    monkeypatch.setattr(provisioning, "_gcloud_enabled_services", lambda p: (True, set()))
+    monkeypatch.setattr(gcp_cli, "enabled_services", lambda p: (True, set()))
     monkeypatch.setattr(gcp_cli, "gcloud_json", lambda args, timeout=12: (False, "NOT_FOUND"))
-    monkeypatch.setattr(provisioning, "_enable_gcloud_service", lambda service, project: None)
+    monkeypatch.setattr(gcp_cli, "enable_service", lambda service, project: None)
     monkeypatch.setattr(
         sa_repair, "_grant_service_account_role", lambda sa, member, role, project: None
     )

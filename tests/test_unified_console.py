@@ -10,10 +10,11 @@ import yaml
 from scripts import common_config, dept_config, dept_gui, gcp_cli
 from scripts.console import (
     cloud_registry,
+    common_provisioning,
     core,
     dept_forms,
+    dept_provisioning,
     environment_setup,
-    provisioning,
     runtime_deploy,
     sa_repair,
     status_checks,
@@ -70,7 +71,10 @@ def unified(tmp_path, monkeypatch):
     monkeypatch.setattr(cloud_registry, "_mcp_registry_mutate", mutate)
     monkeypatch.setattr(cloud_registry, "_unified_mcp_service", lambda: service)
     deferred = SimpleNamespace(Thread=lambda **kwargs: SimpleNamespace(start=lambda: None))
-    for module in (environment_setup, provisioning, runtime_deploy, sa_repair, status_checks, teardown_flow):
+    for module in (
+        environment_setup, common_provisioning, dept_provisioning, runtime_deploy, sa_repair,
+        status_checks, teardown_flow,
+    ):
         monkeypatch.setattr(module, "threading", deferred)
     monkeypatch.setattr(gcp_cli, "gcloud_json", lambda *a, **kw: pytest.fail("Unexpected live gcloud read"))
     monkeypatch.setattr(gcp_cli, "run_command", lambda *a, **kw: pytest.fail("Unexpected live shell mutation"))
