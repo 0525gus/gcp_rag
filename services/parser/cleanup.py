@@ -5,10 +5,11 @@ import unicodedata
 
 _ROMAN = r"(?=[mdclxvi])m{0,4}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})"
 _NUM = rf"(?:\d{{1,4}}|{_ROMAN})"
+_DASH = "[-–—]"
 _PAGE_NO = re.compile(
     rf"(?im)^\s*(?:"
-    rf"-\s*{_NUM}\s*-?"
-    rf"|{_NUM}\s*-"
+    rf"{_DASH}\s*{_NUM}\s*{_DASH}?"
+    rf"|{_NUM}\s*{_DASH}"
     rf"|\d{{1,3}}"
     rf"|{_ROMAN}"
     rf")\s*$"
