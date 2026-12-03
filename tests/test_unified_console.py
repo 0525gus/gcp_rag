@@ -8,7 +8,18 @@ import pytest
 import yaml
 
 from scripts import common_config, dept_config, dept_gui, gcp_cli
-from scripts.console import cloud_registry, core, dept_forms, environment_setup, provisioning, runtime_deploy, sa_repair, status_checks, sync_history, teardown_flow
+from scripts.console import (
+    cloud_registry,
+    core,
+    dept_forms,
+    environment_setup,
+    provisioning,
+    runtime_deploy,
+    sa_repair,
+    status_checks,
+    sync_history,
+    teardown_flow,
+)
 
 
 @pytest.fixture
@@ -77,10 +88,10 @@ def unified(tmp_path, monkeypatch):
 def test_registry_inventory_public_config_and_keys(unified):
     records = cloud_registry.cloud_mcp_department_records()
     assert {r["code"] for r in records} == {"cs", "ee"}
-    assert all(r["cloudOnly"] and r["cloudEditable"] and r["unifiedMcp"] for r in records)
-    config = cloud_registry.department_public_config_any("cs")
+    assert all(r["cloudOnly"] and r["cloudEditable"] for r in records)
+    config = cloud_registry.cloud_department_public_config("cs")
     assert config["name"] == "Cloud cs"
-    assert config["source"] == "cloud" and config["unifiedMcp"]
+    assert config["source"] == "cloud"
     assert "keys" not in config
     assert cloud_registry.department_mcp_key("cs", "student") == unified.configs["cs"]["keys"]["student"]
     public = json.dumps(records)
@@ -118,7 +129,7 @@ def test_docai_choice_is_saved_by_update_and_returned_to_editor(unified, monkeyp
 
 @pytest.mark.parametrize("value", ["false", 1, None, {}])
 def test_docai_choice_rejects_non_boolean_values(unified, value):
-    payload = {**cloud_registry.department_public_config_any("cs"), "enableDocaiFallback": value}
+    payload = {**cloud_registry.cloud_department_public_config("cs"), "enableDocaiFallback": value}
     _, validation = dept_forms.validate_candidate(payload, check_existing=False)
     assert "enableDocaiFallback" in validation["fieldErrors"]
 
@@ -140,7 +151,7 @@ def test_image_ocr_option_save_is_independent_and_reaches_sync_map(unified, monk
     original = copy.deepcopy(unified.configs["cs"])
     client = TestClient(dept_gui.app)
     headers = {"X-Local-Session": client.get("/api/v1/session").json()["nonce"], "Origin": "http://testserver"}
-    config = cloud_registry.department_public_config_any("cs")
+    config = cloud_registry.cloud_department_public_config("cs")
     payload = {
         "enableImageOcr": enabled,
         "configRevision": config["configRevision"],
@@ -150,7 +161,7 @@ def test_image_ocr_option_save_is_independent_and_reaches_sync_map(unified, monk
     response = client.put(f"/api/v1/departments/cs/{endpoint}", headers=headers, json=payload)
     assert response.status_code == 202, response.text
     runtime_deploy._execute_mcp_deployment(response.json()["deployment"]["runId"])
-    public = cloud_registry.department_public_config_any("cs")
+    public = cloud_registry.cloud_department_public_config("cs")
     assert public["enableImageOcr"] is enabled and public["enableDocaiFallback"] is fallback
     assert unified.configs["cs"] == {**original, "enableImageOcr": enabled}
     assert maps[-1]["cs"]["enableImageOcr"] is enabled
@@ -161,7 +172,7 @@ def test_image_ocr_option_save_is_independent_and_reaches_sync_map(unified, monk
 def test_image_ocr_enable_requires_explicit_processor_and_location(unified, endpoint):
     from fastapi.testclient import TestClient
 
-    config = cloud_registry.department_public_config_any("cs")
+    config = cloud_registry.cloud_department_public_config("cs")
     _, validation = dept_forms.validate_candidate({**config, "enableImageOcr": True}, check_existing=False)
     assert "enableImageOcr" in validation["fieldErrors"]
     client = TestClient(dept_gui.app)
@@ -212,7 +223,7 @@ def test_drawer_docai_save_rejects_invalid_or_stale_requests(unified, case, stat
     headers = {"X-Local-Session": client.get("/api/v1/session").json()["nonce"],
                "Origin": "http://testserver"}
     payload = {key: True,
-               "configRevision": cloud_registry.department_public_config_any("cs")["configRevision"]}
+               "configRevision": cloud_registry.cloud_department_public_config("cs")["configRevision"]}
     if case == "no-session":
         headers = {}
     elif case == "stale":
@@ -269,7 +280,7 @@ def test_cloud_registry_failure_does_not_fall_back_to_old_local_config(unified, 
         raise RuntimeError("Registry offline")
     monkeypatch.setattr(cloud_registry, "_mcp_registry_read", offline)
     with pytest.raises(RuntimeError):
-        cloud_registry.department_public_config_any("cs")
+        cloud_registry.cloud_department_public_config("cs")
 
 
 def test_delayed_config_edit_cannot_undo_new_scope_or_sync_revocation(unified):
@@ -286,7 +297,6 @@ def test_delayed_config_edit_cannot_undo_new_scope_or_sync_revocation(unified):
 def test_teardown_plan_stops_routes_and_sync_before_data_and_never_deletes_common_mcp(unified):
     plan = teardown_flow.department_teardown_plan("cs")
     targets = plan["targets"]
-    assert plan["unifiedMcp"]
     assert [target["kind"] for target in targets[:3]] == ["mcpRoute", "mcpRoute", "syncEnv"]
     assert targets[-1]["key"] == "registry-config"
     assert not any(target["kind"] == "cloudRun" or target["name"] == "rag-mcp" for target in targets)
@@ -308,6 +318,15 @@ def test_partial_cleanup_preserves_registry_and_shared_resources(unified):
     rows = {row["key"]: row for row in selected["targets"]}
     assert rows["registry-config"]["skipped"]
     assert rows["bucket-source"]["skipped"] and not rows["bucket-source"]["selectable"]
+
+
+def test_deleting_data_but_keeping_sync_history_warns_about_skipped_reindex(unified):
+    plan = teardown_flow.department_teardown_plan("cs")
+    stop = ["mcp-staff", "mcp-student", "sync-env"]
+    kept = teardown_flow.apply_teardown_selection(plan, [*stop, "corpus-staff"])
+    cleared = teardown_flow.apply_teardown_selection(plan, [*stop, "corpus-staff", "firestore-state"])
+    assert any("재색인" in w for w in teardown_flow.teardown_selection_warnings(kept))
+    assert not any("재색인" in w for w in teardown_flow.teardown_selection_warnings(cleared))
 
 
 def test_teardown_does_not_rewrite_an_already_disabled_mcp_route(unified, monkeypatch):
@@ -451,7 +470,7 @@ def test_deployment_registers_cloud_routes_without_building_or_deploying_departm
     run = runtime_deploy.start_mcp_deployment(
         "cs", cloud_config=config if new_department else None
     )
-    assert run["serviceNames"] == ["rag-mcp"] and run["unifiedMcp"]
+    assert run["serviceNames"] == ["rag-mcp"]
     runtime_deploy._execute_mcp_deployment(run["runId"])
     result = runtime_deploy._MCP_DEPLOYS.runs[run["runId"]]
     assert result["status"] == "COMPLETED", result
@@ -483,7 +502,7 @@ def test_scoped_parser_save_only_updates_selected_audience(unified,monkeypatch,b
 def test_scoped_options_roundtrip_in_full_editor(unified,monkeypatch):
     unified.configs["cs"]["drive"]["syncFolderIds"].append("student-cs")
     monkeypatch.setattr(core,"_common",lambda:{**common_config.load_common(dept_config.CONFIG_DIR),"DOCAI_OCR_PROCESSOR_ID":"ocr","DOCAI_OCR_LOCATION":"us"})
-    public=cloud_registry.department_public_config_any("cs")
+    public=cloud_registry.cloud_department_public_config("cs")
     public.update(enableDocaiFallbackStaff=False,enableDocaiFallbackStudent=True,
                   enableImageOcrStaff=False,enableImageOcrStudent=True)
     candidate,validation=dept_forms.validate_candidate(public,check_existing=False)

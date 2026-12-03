@@ -124,21 +124,13 @@ def _unified_mcp_servers(
     disabled = config.get("mcpDisabledAudiences") or []
     return [{
         "audience": audience, "label": "교직원" if audience == "staff" else "학생",
-        "serviceName": "rag-mcp", "unifiedMcp": True,
+        "serviceName": "rag-mcp",
         "serviceReady": bool(ready and url),
         "url": url, "mcpUrl": f"{url}/mcp" if url else "",
         "healthUrl": f"{url}/health" if url else "",
         "status": "DISABLED" if audience in disabled else ("READY" if ready and url else "NOT_READY"),
         "latestReadyRevision": str(status.get("latestReadyRevisionName") or ""),
     } for audience in ("staff", "student") if (config.get("corpora") or {}).get(audience)]
-
-
-def department_public_config_any(code: str) -> dict[str, Any]:
-    return cloud_department_public_config(code)
-
-
-def list_department_records() -> list[dict[str, Any]]:
-    return cloud_mcp_department_records()
 
 
 def cloud_department_config(code: str) -> tuple[dict[str, Any], str]:
@@ -160,7 +152,6 @@ def cloud_department_public_config(code: str) -> dict[str, Any]:
         "corpora": copy.deepcopy(config.get("corpora") or {}),
         "buckets": copy.deepcopy(config.get("buckets") or {}),
         "drive": copy.deepcopy(config.get("drive") or {}),
-        "minInstances": copy.deepcopy(config.get("minInstances") or {}),
         "enableDocaiFallback": config.get("enableDocaiFallback", False),
         "enableDocaiFallbackStaff": config.get("enableDocaiFallbackStaff", config.get("enableDocaiFallback", False)),
         "enableDocaiFallbackStudent": config.get("enableDocaiFallbackStudent", config.get("enableDocaiFallback", False)),
@@ -170,7 +161,6 @@ def cloud_department_public_config(code: str) -> dict[str, Any]:
         "corpusMode": "split" if (config.get("corpora") or {}).get("student") else "single",
         "configRevision": revision,
         "source": "cloud",
-        "unifiedMcp": True,
     }
 
 
@@ -225,7 +215,7 @@ def cloud_mcp_department_records() -> list[dict[str, Any]]:
             "lastStatus": result["overall"], "lastResult": result, "parseError": None,
             "corpusMode": "split" if corpora.get("student") else "single",
             "cloudOnly": True, "cloudEditable": True, "metadataComplete": True,
-            "unifiedMcp": True, "metadata": core._public_cloud_yaml(config), "cloudServices": servers,
+            "metadata": core._public_cloud_yaml(config), "cloudServices": servers,
         })
     return records
 
@@ -242,7 +232,6 @@ def department_mcp_servers(code: str) -> dict[str, Any]:
         "code": normalised,
         "projectId": common.get("GCP_PROJECT_ID"),
         "region": common.get("GCP_REGION"),
-        "unifiedMcp": True,
         "servers": _unified_mcp_servers(
             configs[normalised], record, _unified_mcp_service()
         ),

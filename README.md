@@ -172,7 +172,7 @@ Drive 권한은 GCP IAM 과 **별개 체계**다. 프로젝트 소유자여도 �
 
 - GUI의 `단일 코퍼스`를 선택하면 `corpora.student`, `drive.studentFolderIds`, `keys.student`를 만들지 않는다
 - 학생 분리는 위 세 값을 모두 설정하며, `studentFolderIds` 는 `syncFolderIds` 의 부분집합이어야 한다
-- `minInstances` 는 예전 학과별 MCP 서비스용 값이다. 통합 `rag-mcp`는 최소 인스턴스 0으로 배포하므로 쓰이지 않는다
+- `minInstances` 는 예전 학과별 MCP 서비스용 값이라 콘솔이 더 만들지 않는다. 기존 설정에 남아 있어도 쓰이지 않는다
 - `QG_MODE`는 기본값 `log` 유지. `fallback` 은 Document AI Layout Parser 설정이 필요하다
   ([DOCUMENT_AI.md](docs/DOCUMENT_AI.md))
 
