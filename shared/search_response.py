@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from typing_extensions import TypedDict, NotRequired
-
+from typing_extensions import NotRequired, TypedDict
 
 # Current Korean civil time is UTC+09:00. A fixed offset keeps this independent
 # of the host timezone and of an optional IANA timezone database on Windows.

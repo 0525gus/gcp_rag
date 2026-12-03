@@ -13,12 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from services.parser.cleanup import cleanup_markdown
+from services.parser.engine import can_parse, parse_document_bytes
 from services.parser.quality_gate import (
-    ParseMetrics,
     count_markdown_tables,
     evaluate_quality,
 )
-from services.parser.engine import can_parse, parse_document_bytes
 from shared.config import Settings
 
 

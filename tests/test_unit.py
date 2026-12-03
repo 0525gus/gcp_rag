@@ -64,7 +64,7 @@ def test_no_extractor_formats_are_not_skipped():
 
 
 def test_macro_enabled_xlsx_reaches_the_spreadsheet_branch():
-    from services.sync.main import _SPREADSHEET_COPY_MIMES  # noqa: PLC0415
+    from services.sync.main import _SPREADSHEET_COPY_MIMES
 
     mime = "application/vnd.ms-excel.sheet.macroenabled.12"
     assert classify_route(mime, "a.xlsm") == RouteKind.FILE_COPY
@@ -72,7 +72,7 @@ def test_macro_enabled_xlsx_reaches_the_spreadsheet_branch():
 
 
 def test_sidecar_only_mimes_are_a_subset_of_file_copy():
-    from shared.mime_types import FILE_COPY_MIME, SIDECAR_ONLY_MIME  # noqa: PLC0415
+    from shared.mime_types import FILE_COPY_MIME, SIDECAR_ONLY_MIME
 
     assert SIDECAR_ONLY_MIME <= FILE_COPY_MIME
 

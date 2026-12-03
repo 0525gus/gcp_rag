@@ -4,7 +4,7 @@ import pytest
 
 rhwp_nodes = pytest.importorskip("rhwp.ir.nodes", reason="rhwp-python not installed")
 
-from rhwp.ir.nodes import (  # noqa: E402
+from rhwp.ir.nodes import (
     HwpDocument,
     ParagraphBlock,
     Provenance,
@@ -12,9 +12,9 @@ from rhwp.ir.nodes import (  # noqa: E402
     TableCell,
 )
 
-from services.parser.cleanup import cleanup_markdown  # noqa: E402
-from services.parser.quality_gate import count_markdown_tables  # noqa: E402
-from services.parser.rhwp_parser import (  # noqa: E402
+from services.parser.cleanup import cleanup_markdown
+from services.parser.quality_gate import count_markdown_tables
+from services.parser.rhwp_parser import (
     _count_tables_in_ir,
     _normalize_tables,
 )
@@ -278,7 +278,7 @@ def test_table_count_matches_rendered_after_normalization() -> None:
 
 
 def test_table_count_ignores_furniture() -> None:
-    from rhwp.ir.nodes import Furniture  # noqa: PLC0415
+    from rhwp.ir.nodes import Furniture
 
     header_table = table(1, 1, cell(0, 0, para("머리말 표")))
     ir = HwpDocument(

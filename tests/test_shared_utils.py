@@ -6,9 +6,9 @@ from services.parser.cleanup import cleanup_markdown, strip_noise
 from shared.drive import DriveClient
 from shared.folder_scope import is_under_folder_allowlist
 from shared.gcs import parse_gs_uri
+from shared.lexical_rerank import query_terms, term_coverage
 from shared.mime_types import RouteKind, classify_route, is_hwp_family, is_hwpx
 from shared.models import SearchHit, SearchSource
-from shared.lexical_rerank import query_terms, term_coverage
 from shared.search_postprocess import (
     citation_label,
     extract_file_id,
@@ -110,18 +110,8 @@ def test_drive_scope_initial_lookup_failure_propagates() -> None:
         client.is_in_sync_scope("f", ["root"])
 
 
-@pytest.mark.parametrize("line", ["- 3 -", "3 -", "12", "- 3", "iv"])
+@pytest.mark.parametrize("line", ["- 3 -", "3 -", "12", "- 3", "iv", "— iv —", "– 3 –", "3 –"])
 def test_strip_noise_removes_page_numbers(line: str) -> None:
-    assert strip_noise(f"본문 시작\n{line}\n본문 끝") == "본문 시작\n본문 끝"
-
-
-@pytest.mark.xfail(
-    reason="_PAGE_NO가 ASCII '-'만 매칭 — cleanup.py 주석의 '— iv —' 사례는 미처리. "
-    "고치면 파서 출력이 바뀌어 contentHash 변동 → 전체 재색인 유발되므로 별도 판단 필요.",
-    strict=True,
-)
-@pytest.mark.parametrize("line", ["— iv —", "– 3 –"])
-def test_strip_noise_removes_emdash_page_numbers(line: str) -> None:
     assert strip_noise(f"본문 시작\n{line}\n본문 끝") == "본문 시작\n본문 끝"
 
 

@@ -16,9 +16,9 @@ from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from starlette.exceptions import HTTPException
 from google.api_core import exceptions as gcp_exceptions
 from google.cloud import firestore
+from starlette.exceptions import HTTPException
 
 from shared.models import DocState
 

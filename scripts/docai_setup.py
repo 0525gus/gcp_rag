@@ -23,7 +23,7 @@ def selection_fields(selections):
             raise ValueError("프로세서 ID와 리전을 함께 지정해 주세요.")
         proc, location = selection["processorId"], selection["location"]
         if not isinstance(proc, str) or not isinstance(location, str):
-            raise ValueError("프로세서 ID와 리전은 문자열이어야 합니다.")  # noqa: TRY004 -- invalid setup payload
+            raise ValueError("프로세서 ID와 리전은 문자열이어야 합니다.")
         if proc and (not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", proc) or location not in LOCATIONS):
             raise ValueError("프로세서 ID 또는 Document AI 리전을 확인해 주세요.")
         if not proc and location:

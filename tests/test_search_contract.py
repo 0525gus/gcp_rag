@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 import pytest
 from starlette.testclient import TestClient
 
+import shared.search_response as search_response
 from shared.html_text import clean_html_evidence, html_to_text
 from shared.models import DocState, DocStatus, SearchHit, SearchSource
 from shared.search_postprocess import CHUNK_JOINER, postprocess_hits
 from shared.search_response import response_documents
-import shared.search_response as search_response
 
 for key, value in {
     "GCP_PROJECT_ID": "test-project",
@@ -365,8 +365,8 @@ def test_legacy_html_is_cleaned_but_code_examples_in_other_documents_are_preserv
 
 
 def test_html_is_cleaned_before_ingestion_hash_and_upload():
-    from tests.test_size_and_scale import _GateStore, _GateGcs, _GateDrive, _Settings
     import services.sync.main as sync
+    from tests.test_size_and_scale import _GateDrive, _GateGcs, _GateStore, _Settings
 
     uploaded = []
 
@@ -384,8 +384,8 @@ def test_html_is_cleaned_before_ingestion_hash_and_upload():
 
 
 def test_refresh_content_rebuilds_unchanged_html_preserving_modified_time(monkeypatch):
-    from tests.test_recovery_fidelity import _Drive, _Gcs, _LinkStore, _Settings
     import services.sync.main as sync
+    from tests.test_recovery_fidelity import _Drive, _Gcs, _LinkStore, _Settings
 
     modified = "2026-09-09T10:20:45Z"
     existing = DocState(

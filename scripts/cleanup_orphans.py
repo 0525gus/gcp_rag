@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts._env import force_utf8_stdout  # noqa: E402
-from scripts.dept_config import load_config_env  # noqa: E402
-from shared.config import Settings, get_settings  # noqa: E402
-from shared.gcs import GcsClient, gs_uri  # noqa: E402
-from shared.logging_config import setup_logging  # noqa: E402
-from shared.models import DocStatus  # noqa: E402
-from shared.search_postprocess import extract_file_id  # noqa: E402
+from scripts._env import force_utf8_stdout
+from scripts.dept_config import load_config_env
+from shared.config import Settings, get_settings
+from shared.gcs import GcsClient, gs_uri
+from shared.logging_config import setup_logging
+from shared.models import DocStatus
+from shared.search_postprocess import extract_file_id
 
 logger = logging.getLogger("cleanup_orphans")
 

@@ -12,3 +12,11 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "BLE", "RUF100"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/**" = ["E402"]
+"services/*/main.py" = ["E402"]
+"tests/**" = ["E402", "E701", "E702"]

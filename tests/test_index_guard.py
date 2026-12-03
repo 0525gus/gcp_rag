@@ -6,12 +6,12 @@ from threading import Barrier, Event
 import pytest
 from google.api_core.exceptions import DeadlineExceeded
 from starlette.exceptions import HTTPException
+from test_index_tasks import FILE_ID, setup_job
 
 import services.sync.main as sync_main
 from shared.index_guard import MutationLease, StaleIndexTask, document_mutation, mutation_lock_names
 from shared.models import DocStatus
 from shared.rag_engine import ImportOutcome
-from test_index_tasks import FILE_ID, setup_job
 
 
 def test_concurrent_delivery_performs_rag_mutation_once(monkeypatch):
@@ -246,8 +246,8 @@ def test_legacy_unversioned_task_fails_without_mutation(monkeypatch):
     assert store.get(FILE_ID).status == DocStatus.PARSED
 
 def test_partial_batch_checkpoints_success_and_retries_only_failed_document(monkeypatch):
-    from shared.models import DocState
     from shared.index_guard import document_version
+    from shared.models import DocState
 
     store, job, body = setup_job(monkeypatch)
     second = "another_document_id"

@@ -4,7 +4,7 @@
   const state = {
     nonce: "",
     departments: [],
-    cloudServicesLoading: false,
+    departmentsLoading: false,
     environment: null,
     currentView: "dashboard",
     currentStep: 1,
@@ -15,7 +15,6 @@
     drawerDocaiRequest: 0,
     pollTimer: null,
     editingCode: null,
-    editingSource: null,
     editingRevision: null,
     setupResourceRequest: 0,
     setupMode: "create",
@@ -258,6 +257,7 @@
     if (code === "UNSUPPORTED_FORMAT") return `지원하지 않는 파일 형식 · ${item.mimeType || "형식 미상"}. 지원 형식으로 변환한 뒤 다시 등록하세요.`;
     if (code === "OCR_EMPTY_TEXT" || reason.includes("OCR_EMPTY_TEXT")) return "처리 보류 · OCR 텍스트 없음. 자동 재시도에서 제외합니다. 원본이 바뀌거나 수동 재처리하면 다시 확인합니다.";
     if (reason.includes("OCR_NOT_CONFIGURED")) return "Document AI OCR 연결 안 됨 · 공통 셋업에서 OCR 프로세서를 설정하고 적용한 뒤 재처리하세요.";
+    if (reason.startsWith("METADATA_REFRESH_FAILED")) return "게시글 정보 갱신 실패 · metadata.json의 제목·주소를 반영하지 못해 검색에는 이전 정보로 남아 있습니다. 다음 동기화가 다시 시도하며, 계속 실패하면 이 문서만 재처리하세요.";
     return reason || "상세 내역에서 처리 사유를 확인하세요.";
   }
 
@@ -623,7 +623,6 @@
       const data = {
         code,
         region: state.environment?.region || "Cloud Run",
-        unifiedMcp: Boolean(department.unifiedMcp),
         servers: department.cloudServices,
       };
       state.mcpServers.set(code, data);
@@ -671,16 +670,16 @@
   function renderDrawerMcpServers(code, data = null, error = "") {
     const root = $("#drawerMcpServers");
     if (error) {
-      root.innerHTML = `<div class="drawer-mcp-heading"><b>MCP SERVERS</b><small>Cloud Run</small></div><div class="drawer-mcp-loading">${escapeHtml(error)}</div>`;
+      root.innerHTML = `<div class="drawer-mcp-heading"><b>공통 MCP · 접근 범위</b><small>Cloud Run</small></div><div class="drawer-mcp-loading">${escapeHtml(error)}</div>`;
       return;
     }
     if (!data) {
-      root.innerHTML = '<div class="drawer-mcp-heading"><b>MCP SERVERS</b><small>실제 배포 URL 조회 중</small></div><div class="drawer-mcp-loading">교직원·학생 MCP 서버를 확인하고 있습니다.</div>';
+      root.innerHTML = '<div class="drawer-mcp-heading"><b>공통 MCP · 접근 범위</b><small>실제 배포 URL 조회 중</small></div><div class="drawer-mcp-loading">교직원·학생 접근 범위를 확인하고 있습니다.</div>';
       return;
     }
     const servers = data.servers || [];
-    root.innerHTML = `<div class="drawer-mcp-heading"><b>${data.unifiedMcp ? "공통 MCP · 접근 범위" : "MCP SERVERS"}</b><small>${escapeHtml(data.region || "Cloud Run")}</small></div>
-      ${data.unifiedMcp ? '<p class="drawer-mcp-loading">URL은 공통이며, 키에 따라 이 학과의 교직원·학생 검색 범위가 결정됩니다.</p>' : ""}
+    root.innerHTML = `<div class="drawer-mcp-heading"><b>공통 MCP · 접근 범위</b><small>${escapeHtml(data.region || "Cloud Run")}</small></div>
+      <p class="drawer-mcp-loading">URL은 공통이며, 키에 따라 이 학과의 교직원·학생 검색 범위가 결정됩니다.</p>
       <div class="drawer-mcp-grid">${servers.map((server) => {
         const ready = server.status === "READY";
         const statusLabel = ready ? "준비됨" : server.status === "DISABLED" ? "접근 중지됨" : server.status === "NOT_READY" ? "배포 확인 필요" : "아직 배포되지 않음";
@@ -691,7 +690,7 @@
         return `<article class="drawer-mcp-card" data-status="${escapeHtml(server.status)}">
           <span class="mcp-audience-mark">${server.audience === "staff" ? "교" : "학"}</span>
           <div class="mcp-server-main">
-            <div class="mcp-server-title"><span class="mcp-ready-dot" title="${escapeHtml(statusLabel)}"></span><b>${escapeHtml(data.unifiedMcp ? `${server.label} · ${statusLabel}` : server.serviceName)}</b></div>
+            <div class="mcp-server-title"><span class="mcp-ready-dot" title="${escapeHtml(statusLabel)}"></span><b>${escapeHtml(`${server.label} · ${statusLabel}`)}</b></div>
             ${urlElement}
             <div class="mcp-server-actions">${consoleLink("cloudRun", server.serviceName, data.projectId, data.region)}<button type="button" class="mcp-url-copy" data-copy-mcp-url="${escapeHtml(url === "URL 없음" ? "" : url)}" ${url === "URL 없음" ? "disabled" : ""}>MCP URL 복사</button><button type="button" class="mcp-url-copy mcp-key-copy" data-copy-mcp-key="${escapeHtml(server.audience)}" data-department-code="${escapeHtml(code)}" ${server.status === "DISABLED" ? "disabled" : ""}>키 복사</button></div>
           </div>
@@ -765,17 +764,17 @@
         return statusDiff || a.code.localeCompare(b.code);
       });
 
-    $("#departmentMeta").innerHTML = state.cloudServicesLoading
+    $("#departmentMeta").innerHTML = state.departmentsLoading
       ? (state.departments.length ? `${state.departments.length}개 서비스` : "")
       : `${state.departments.length}개 서비스`;
     $("#emptyState").classList.toggle(
-      "hidden", state.cloudServicesLoading || state.departments.length > 0,
+      "hidden", state.departmentsLoading || state.departments.length > 0,
     );
     $(".table-wrap").classList.toggle(
-      "hidden", !state.cloudServicesLoading && state.departments.length === 0,
+      "hidden", !state.departmentsLoading && state.departments.length === 0,
     );
-    const loadingRow = state.cloudServicesLoading && state.departments.length === 0
-      ? '<tr class="service-lookup-row"><td colspan="9"><div><span class="loader-ring" aria-hidden="true"></span><span><b>등록 서비스 조회 중</b><small>Cloud Run에서 배포된 학과 서비스를 확인하고 있습니다.</small></span></div></td></tr>'
+    const loadingRow = state.departmentsLoading && state.departments.length === 0
+      ? '<tr class="service-lookup-row"><td colspan="9"><div><span class="loader-ring" aria-hidden="true"></span><span><b>등록 서비스 조회 중</b><small>Cloud 등록부에서 학과 설정을 읽고 있습니다.</small></span></div></td></tr>'
       : "";
     $("#departmentRows").innerHTML = loadingRow + rows.map((dept) => {
       const result = dept.lastResult;
@@ -804,43 +803,20 @@
   }
 
   async function loadDepartments() {
-    state.cloudServicesLoading = true;
+    state.departmentsLoading = true;
     setFreshness("departments", "loading");
     renderDepartments();
     try {
-      const cloudRequest = api("/api/v1/cloud-mcp-services")
-        .then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }));
-      const local = (await api("/api/v1/departments")).departments || [];
-      const merged = new Map(local.map((item) => [item.code, item]));
-      state.departments = [...merged.values()];
-      renderDepartments();
-      renderCorpusDepartmentOptions();
-
-      const cloudResult = await cloudRequest;
-      const cloud = cloudResult.ok ? (cloudResult.value.departments || []) : [];
-      cloud.forEach((item) => {
-        const existing = merged.get(item.code);
-        if (existing && !item.unifiedMcp) {
-          existing.cloudServices = item.cloudServices || [];
-          existing.cloudMetadata = item.metadata || {};
-        } else {
-          merged.set(item.code, item);
-        }
-      });
-      state.departments = [...merged.values()];
+      state.departments = (await api("/api/v1/departments")).departments || [];
       state.mcpServers.clear();
-      state.cloudServicesLoading = false;
+      setFreshness("departments", "ok");
+    } catch (error) {
+      setFreshness("departments", "fail");
+      toast("학과 목록을 불러오지 못했습니다", error.message, "fail");
+    } finally {
+      state.departmentsLoading = false;
       renderDepartments();
       renderCorpusDepartmentOptions();
-      setFreshness("departments", cloudResult.ok ? "ok" : "fail");
-      if (!cloudResult.ok) {
-        toast("Cloud MCP 목록을 읽지 못했습니다", cloudResult.error.message, "fail");
-      }
-    } catch (error) {
-      state.cloudServicesLoading = false;
-      setFreshness("departments", "fail");
-      renderDepartments();
-      toast("학과 목록을 불러오지 못했습니다", error.message, "fail");
     }
   }
 
@@ -2845,7 +2821,6 @@
       button.setAttribute("aria-pressed", String(active));
     });
     $("#studentCorpusField").classList.toggle("hidden", single);
-    $("#studentMinField").classList.toggle("hidden", single);
     $("#studentFolderField").classList.toggle("hidden", single);
     $(".scope-grid").classList.toggle("single-corpus", single);
     $("#staffCorpusLabel").textContent = single ? "기본 코퍼스" : "교직원 코퍼스";
@@ -2986,21 +2961,7 @@
     if (!plan || plan.kind !== "department") return [];
     const chosen = new Set(teardownSelectedKeys());
     if (!chosen.size) return [];
-    const messages = [];
-    if (plan.unifiedMcp) {
-      messages.push("공통 MCP는 유지됩니다. 선택한 학과의 접근 범위·동기화만 중지하며, Cloud 등록 설정은 관련 리소스를 모두 정리한 후 삭제할 수 있습니다.");
-      return messages;
-    }
-    const orphans = (plan.targets || [])
-      .filter((target) => target.selectable && !target.selected
-        && ["cloudRun", "corpus", "bucket", "metadataObjects"].includes(target.kind))
-      .map((target) => target.label);
-    if (chosen.has("mcp-staff") && orphans.length) {
-      messages.push(`Cloud 설정을 담은 MCP를 지우면 남긴 리소스는 콘솔에서 다시 찾을 수 없습니다: ${orphans.join(", ")}`);
-    }
-    if (chosen.has("mcp-staff") && !chosen.has("sync-env")) {
-      messages.push("rag-sync 라우팅을 갱신하지 않으면 없어진 버킷으로 계속 동기화를 시도합니다.");
-    }
+    const messages = ["공통 MCP는 유지됩니다. 선택한 학과의 접근 범위·동기화만 중지하며, Cloud 등록 설정은 관련 리소스를 모두 정리한 후 삭제할 수 있습니다."];
     const removesData = [...chosen].some((key) => key.startsWith("corpus-") || key.startsWith("bucket-"));
     if (removesData && !chosen.has("firestore-state")) {
       messages.push("동기화 이력을 남기면 같은 공유드라이브를 다시 등록해도 문서가 재색인되지 않습니다.");
@@ -3039,14 +3000,9 @@
         ? `등록된 학과 ${remaining.length}곳(${remaining.join(", ")})의 자동 동기화가 즉시 멈춥니다. 학과 코퍼스와 버킷은 남습니다.`
         : "Parser, Sync, Workflow, Scheduler를 삭제합니다. 다시 쓰려면 공통 런타임을 재배포해야 합니다.";
     }
-    if (plan.unifiedMcp) return plan.lastDepartment
+    return plan.lastDepartment
       ? "마지막 학과의 동기화를 중지하려면 운영 환경에서 Sync 런타임을 먼저 삭제해야 합니다. 공통 MCP는 유지됩니다."
       : "공통 MCP를 유지하고 이 학과의 접근과 리소스를 정리합니다. 데이터 삭제 전 모든 MCP 접근 중지와 동기화 중지를 함께 선택해 주세요.";
-    if (plan.lastDepartment) return "마지막 학과입니다. 교직원 MCP까지 삭제하려면 운영 환경에서 Sync 런타임을 먼저 삭제해야 합니다. 선택한 리소스는 복구할 수 없습니다.";
-    const kept = (plan.targets || []).filter((target) => target.skipped);
-    return kept.length
-      ? `다른 학과가 함께 쓰는 리소스 ${kept.length}개는 지우지 않고 남깁니다. 나머지는 되돌릴 수 없습니다.`
-      : "선택한 학과 Cloud 리소스를 영구 삭제합니다. Drive 원본은 유지되며 삭제한 데이터는 복구할 수 없습니다.";
   }
 
   function syncTeardownConfirmState() {
@@ -3055,8 +3011,7 @@
     $("#startTeardown").disabled = !plan
       || Boolean(state.teardownRun)
       || value !== plan.confirmWord
-      || teardownSelectedKeys().length === 0
-      || (plan.kind === "department" && !plan.unifiedMcp && teardownSelectedKeys().includes("mcp-staff") && !teardownSelectedKeys().includes("sync-env"));
+      || teardownSelectedKeys().length === 0;
   }
 
   function showTeardownModal() {
@@ -3255,7 +3210,7 @@
     $("#mcpDeploymentDescription").textContent = complete
       ? "Cloud Run Ready와 Health 확인까지 완료했습니다."
       : failed ? "실패한 단계와 배포 로그를 확인한 뒤 다시 시도할 수 있습니다."
-        : running ? "창을 닫아도 배포는 백그라운드에서 계속됩니다." : run.unifiedMcp ? "공통 MCP에 이 학과의 인증 키와 검색 범위를 등록합니다." : "학과 설정을 Cloud Run 서비스로 배포합니다.";
+        : running ? "창을 닫아도 배포는 백그라운드에서 계속됩니다." : "공통 MCP에 이 학과의 인증 키와 검색 범위를 등록합니다.";
     const start = $("#startMcpDeployment");
     start.classList.toggle("hidden", running);
     start.textContent = complete ? "동기화 관리로 이동" : failed ? "다시 배포" : "지금 MCP 배포";
@@ -3272,8 +3227,7 @@
       name: dept.name,
       corpusMode: dept.corpusMode || "split",
       status: "READY",
-      unifiedMcp: Boolean(dept.unifiedMcp || state.environment?.unifiedMcp),
-      serviceNames: dept.unifiedMcp || state.environment?.unifiedMcp ? ["rag-mcp"] : dept.corpusMode === "single" ? [`rag-mcp-${code}-staff`] : [`rag-mcp-${code}-staff`, `rag-mcp-${code}-student`],
+      serviceNames: ["rag-mcp"],
       steps: [
         { key: "config", label: "설정 확인", status: "PENDING", detail: "YAML 및 MCP 키 확인" },
         { key: "image", label: "MCP 이미지", status: "PENDING", detail: "Artifact Registry 확인" },
@@ -3952,7 +3906,6 @@
         syncFolderIds: splitIds(value("syncFolderIds")),
         studentFolderIds: state.corpusMode === "split" ? splitIds(value("studentFolderIds")) : [],
       },
-      minInstances: { staff: Number(value("staffMin") || 0), student: state.corpusMode === "split" ? Number(value("studentMin") || 0) : 0 },
     };
   }
 
@@ -4074,12 +4027,10 @@
     driveIds: "drive.driveIds",
     syncFolderIds: "drive.syncFolderIds",
     studentFolderIds: "drive.studentFolderIds",
-    staffMin: "minInstances.staff",
     enableDocaiFallbackStaff: "enableDocaiFallbackStaff",
     enableDocaiFallbackStudent: "enableDocaiFallbackStudent",
     enableImageOcrStaff: "enableImageOcrStaff",
     enableImageOcrStudent: "enableImageOcrStudent",
-    studentMin: "minInstances.student",
   };
 
   function clearChangedFormFieldError(event) {
@@ -4227,14 +4178,9 @@
 
   function resetWizard() {
     $("#departmentForm").reset();
-    const form = $("#departmentForm");
-    form.elements.staffMin.disabled = Boolean(state.environment?.unifiedMcp);
-    form.elements.studentMin.disabled = Boolean(state.environment?.unifiedMcp);
-    $("#minInstancesFields").classList.toggle("hidden", Boolean(state.environment?.unifiedMcp));
     $$('[data-corpus-mode]').forEach((button) => { button.disabled = false; });
     window.clearTimeout(state.codeAvailabilityTimer);
     state.editingCode = null;
-    state.editingSource = null;
     state.editingRevision = null;
     state.drivePreflightSignature = "";
     state.driveConflicts = [];
@@ -4265,17 +4211,12 @@
     showStep(1);
   }
 
-  function setEditorMode(editing, source = "local") {
-    const cloud = editing && source === "cloud";
+  function setEditorMode(editing) {
     $("#createEyebrow").textContent = editing ? "EDIT DEPARTMENT" : "NEW DEPARTMENT";
     $("#createTitle").textContent = editing ? "학과 서비스 수정" : "서비스 등록";
-    $("#createDescription").textContent = cloud ? "Cloud Run의 전체 설정을 수정하고 새 revision으로 바로 배포합니다." : "";
-    $("#createDescription").hidden = !cloud;
     $("[data-step-marker='3'] b").textContent = editing ? "검토·저장" : "검토·생성";
     $("#confirmText").textContent = editing
-      ? cloud
-        ? "변경 내용을 확인했으며 Cloud Run 설정을 업데이트하고 재배포합니다."
-        : "변경 내용을 확인했으며 기존 YAML 설정을 업데이트합니다."
+      ? "변경 내용을 확인했으며 공통 MCP의 학과 설정을 업데이트합니다."
       : "이 파일은 git으로 복구되지 않으며 기존 파일을 덮어쓰지 않는다는 것을 확인했습니다.";
     $("#createDepartment").textContent = editing ? "변경사항 저장" : "YAML 생성";
   }
@@ -4285,13 +4226,8 @@
       const config = await api(`/api/v1/departments/${code}/config`);
       resetWizard();
       state.editingCode = code;
-      state.editingSource = config.source || "local";
       state.editingRevision = config.configRevision;
-      setEditorMode(true, state.editingSource);
-      if (config.unifiedMcp) {
-        $("#createDescription").hidden = true;
-        $("#confirmText").textContent = "변경 내용을 확인했으며 공통 MCP의 학과 설정을 업데이트합니다.";
-      }
+      setEditorMode(true);
       const form = $("#departmentForm");
       form.elements.code.value = config.code;
       form.elements.code.readOnly = true;
@@ -4300,15 +4236,10 @@
       form.elements.driveIds.value = (config.drive?.driveIds || []).join("\n");
       form.elements.syncFolderIds.value = (config.drive?.syncFolderIds || []).join("\n");
       form.elements.studentFolderIds.value = (config.drive?.studentFolderIds || []).join("\n");
-      form.elements.staffMin.value = config.minInstances?.staff ?? 0;
-      form.elements.studentMin.value = config.minInstances?.student ?? 0;
       form.elements.enableDocaiFallbackStaff.value = String(config.enableDocaiFallbackStaff === true);
       form.elements.enableDocaiFallbackStudent.value = String(config.enableDocaiFallbackStudent === true);
       form.elements.enableImageOcrStaff.value = String(config.enableImageOcrStaff === true);
       form.elements.enableImageOcrStudent.value = String(config.enableImageOcrStudent === true);
-      form.elements.staffMin.disabled = Boolean(config.unifiedMcp);
-      form.elements.studentMin.disabled = Boolean(config.unifiedMcp);
-      $("#minInstancesFields").classList.toggle("hidden", Boolean(config.unifiedMcp));
       setCorpusMode(config.corpusMode || (config.corpora?.student ? "split" : "single"));
       $$('[data-corpus-mode]').forEach((button) => { button.disabled = true; });
       $("#corpusModeHelp").textContent += " 운영 중 구성 변경은 재색인과 기존 서비스 정리가 필요해 별도 마이그레이션으로 진행합니다.";
@@ -4371,7 +4302,6 @@
     button.textContent = state.editingCode ? "저장 중…" : "생성 중…";
     try {
       const wasEditing = Boolean(state.editingCode);
-      const wasCloud = state.editingSource === "cloud";
       const payload = formPayload();
       if (state.editingCode) payload.configRevision = state.editingRevision;
       if (state.allowDuplicateDriveIds) payload.allowDuplicateDriveIds = true;
@@ -4380,7 +4310,7 @@
         { method: state.editingCode ? "PUT" : "POST", body: payload },
       );
       toast(
-        wasCloud ? "Cloud 설정 배포를 시작했습니다" : state.editingCode ? "설정을 저장했습니다" : "YAML을 생성했습니다",
+        wasEditing ? "Cloud 설정 배포를 시작했습니다" : "YAML을 생성했습니다",
         result.path,
         "ok",
       );

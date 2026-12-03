@@ -189,7 +189,6 @@ def department_teardown_plan(code: str) -> dict[str, Any]:
         "region": region,
         "confirmWord": normalised,
         "lastDepartment": len(configs) == 1,
-        "unifiedMcp": True,
         "targets": targets,
     }
 
@@ -481,17 +480,13 @@ def _refresh_cloud_teardown_routing(remove_code: str) -> str:
                  if code != remove_code and not config.get("syncDisabled")}
     if not remaining:
         _require_sync_removed()
-    if remove_code and remove_code in configs:
+    if remove_code in configs:
         configs[remove_code]["syncDisabled"] = True
         cloud_registry._mcp_registry_mutate("update_department", remove_code, configs[remove_code])
-    configs = {code: config for code, config in configs.items() if not config.get("syncDisabled")}
-    if remove_code:
-        configs.pop(remove_code, None)
-    if not configs:
-        _require_sync_removed()
+    if not remaining:
         return "Sync 런타임이 없어 라우팅 갱신이 필요하지 않습니다"
     try:
-        expected = dept_config.departments_json_from_configs(configs)
+        expected = dept_config.departments_json_from_configs(remaining)
     except SystemExit as exc:
         raise ValueError(str(exc)) from exc
     return f"남은 학과: {cloud_registry.update_sync_department_map(expected=expected) or '없음'}"
@@ -511,9 +506,7 @@ def _execute_teardown_run(run_id: str) -> None:
         if target.get("skipped"):
             _TEARDOWNS.update_item(run_id, key, status="SKIPPED")
             continue
-        if run["kind"] == "department" and failed and (
-            key in {"sync-env", "mcp-staff"} or (run.get("unifiedMcp") and kind != "mcpRoute")
-        ):
+        if run["kind"] == "department" and failed and kind != "mcpRoute":
             _TEARDOWNS.update_item(
                 run_id, key, status="SKIPPED", detail="앞선 작업이 실패하여 설정과 라우팅을 유지합니다"
             )
@@ -557,8 +550,7 @@ def _execute_teardown_run(run_id: str) -> None:
             elif kind == "metadataObjects":
                 detail = _delete_gcs_prefix(name)
             elif kind == "syncEnv":
-                remove_department = run.get("unifiedMcp") or any(item["key"] == "mcp-staff" and not item.get("skipped") for item in run["targets"])
-                detail = _refresh_cloud_teardown_routing(run["code"] if remove_department else "")
+                detail = _refresh_cloud_teardown_routing(run["code"])
             else:
                 raise ValueError(f"지원하지 않는 삭제 대상: {kind}")
             _TEARDOWNS.update_item(run_id, key, status="COMPLETE", detail=detail)
@@ -591,7 +583,7 @@ def apply_teardown_selection(
         chosen = {target["key"] for target in plan["targets"] if target.get("selected")}
     else:
         chosen = {str(key) for key in selected}
-    if plan.get("unifiedMcp"):
+    if plan.get("kind") == "department":
         available = {target["key"] for target in plan["targets"] if target.get("selectable")}
         if "registry-config" in chosen and available - chosen:
             raise ValueError("학과 등록 설정 삭제 시 선택 가능한 접근·동기화·리소스 정리 항목을 모두 선택해 주세요.")
@@ -601,8 +593,6 @@ def apply_teardown_selection(
             required = {key for key in available if key.startswith("mcp-")} | {"sync-env"}
             if required - chosen:
                 raise ValueError("데이터 삭제 전 이 학과의 MCP 접근 중지와 동기화 중지를 모두 선택해 주세요.")
-    elif plan.get("kind") == "department" and "mcp-staff" in chosen and "sync-env" not in chosen:
-        raise ValueError("교직원 MCP 삭제 시 학과 라우팅 갱신도 선택해 주세요.")
     for target in plan["targets"]:
         if target.get("sharedWith"):
             continue
@@ -617,30 +607,10 @@ def apply_teardown_selection(
 
 
 def teardown_selection_warnings(plan: dict[str, Any]) -> list[str]:
-    warnings: list[str] = []
     chosen = {target["key"] for target in plan["targets"] if target.get("selected")}
-    if not chosen:
-        return warnings
-    if plan.get("kind") != "department":
-        return warnings
-    if plan.get("unifiedMcp"):
-        return ["공통 MCP는 유지됩니다. 중지한 범위는 키로 접근할 수 없으며, Cloud 등록 설정을 남기면 정리 작업을 재시도할 수 있습니다."]
-    orphans = [
-        target["label"]
-        for target in plan["targets"]
-        if target.get("selectable")
-        and not target.get("selected")
-        and target["kind"] in {"cloudRun", "corpus", "bucket", "metadataObjects"}
-    ]
-    if "mcp-staff" in chosen and orphans:
-        warnings.append(
-            "Cloud 설정을 담은 MCP를 지우면 남긴 리소스는 콘솔에서 다시 찾을 수 없습니다: "
-            + ", ".join(orphans)
-        )
-    if "mcp-staff" in chosen and "sync-env" not in chosen:
-        warnings.append(
-            "rag-sync 라우팅을 갱신하지 않으면 없어진 버킷으로 계속 동기화를 시도합니다."
-        )
+    if not chosen or plan.get("kind") != "department":
+        return []
+    warnings = ["공통 MCP는 유지됩니다. 중지한 범위는 키로 접근할 수 없으며, Cloud 등록 설정을 남기면 정리 작업을 재시도할 수 있습니다."]
     if "firestore-state" not in chosen and any(
         key.startswith(("corpus-", "bucket-")) for key in chosen
     ):
@@ -657,14 +627,11 @@ def start_teardown_run(
     if str(confirm or "").strip() != expected:
         raise PermissionError(expected)
     plan = apply_teardown_selection(plan, selected)
-    if plan.get("unifiedMcp") and any(target["key"] == "sync-env" and target.get("selected") for target in plan["targets"]):
+    if plan["kind"] == "department" and any(target["key"] == "sync-env" and target.get("selected") for target in plan["targets"]):
         remaining = {code: config for code, config in cloud_registry._cloud_department_configs().items()
                      if code != plan["code"] and not config.get("syncDisabled")}
         if not remaining:
             _require_sync_removed()
-    removal_key = "sync-env" if plan.get("unifiedMcp") else "mcp-staff"
-    if plan.get("lastDepartment") and any(target["key"] == removal_key and target.get("selected") for target in plan["targets"]):
-        _require_sync_removed()
     with _TEARDOWNS.lock:
         _TEARDOWNS.cleanup()
         active = next(
@@ -676,7 +643,6 @@ def start_teardown_run(
         run = {
             "runId": run_id,
             "kind": plan["kind"],
-            "unifiedMcp": bool(plan.get("unifiedMcp")),
             "code": plan.get("code", ""),
             "name": plan.get("name", ""),
             "projectId": plan["projectId"],

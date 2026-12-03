@@ -14,6 +14,7 @@ if str(ROOT) not in sys.path:
 from scripts import dept_config
 from scripts.dept_config import _fmt, build_env
 
+
 def test_bool_is_lowercase():
     assert _fmt(True) == "true"
     assert _fmt(False) == "false"

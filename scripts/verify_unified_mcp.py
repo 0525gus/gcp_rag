@@ -28,7 +28,7 @@ QUESTIONS = ["장학금 신청 안내", "수강신청 일정", "졸업 요건", 
 async def connect_search(url, key, queries):
     rows = []
     started = time.perf_counter()
-    async with httpx.AsyncClient(headers={"Authorization": f"Bearer {key}"}, timeout=120) as client:  # noqa: SIM117
+    async with httpx.AsyncClient(headers={"Authorization": f"Bearer {key}"}, timeout=120) as client:
         async with streamable_http_client(url, http_client=client) as streams:
             async with ClientSession(streams[0], streams[1]) as session:
                 await session.initialize()

@@ -1,12 +1,14 @@
 from dataclasses import replace
 from unittest.mock import MagicMock
+
 import pytest
-from fastapi import HTTPException
 from fake_firestore import MemoryDb
+from fastapi import HTTPException
+
 from services.sync import metadata_refresh as m
 from shared import firestore_state
 from shared.config import Settings
-from shared.models import DriveChange, DocState, DocStatus
+from shared.models import DocState, DocStatus, DriveChange
 from shared.path_context import build_path_context
 
 
@@ -297,3 +299,57 @@ def test_metadata_read_failure_retains_valid_state_without_leaving_a_failed_docu
     s.upsert.assert_not_called()
     index.assert_not_called()
     gcs.upload_bytes.assert_not_called()
+
+
+def test_a_persistently_failing_file_is_parked_after_one_retry_and_later_pages_still_run(
+    monkeypatch,
+):
+    s = store()
+    s.try_acquire_lock.return_value = True
+    s.get.return_value = DocState(file_id="bad", drive_id="drive", status=DocStatus.INDEXED)
+    ref = s._db.collection("sync_jobs").document("job")
+    ref.set(
+        {
+            "kind": "METADATA_REFRESH",
+            "driveId": "drive",
+            "folderId": "post",
+            "status": "RUNNING",
+            "pageToken": "",
+        }
+    )
+    drive = MagicMock()
+    drive.is_in_sync_scope.return_value = True
+    drive.list_folder_page.return_value = {
+        "files": [{"id": "good", "driveId": "drive"}, {"id": "bad", "driveId": "drive"}],
+        "nextPageToken": "next",
+    }
+    monkeypatch.setattr(firestore_state, "DocStateStore", lambda *a: s)
+    monkeypatch.setattr(m, "DriveClient", lambda: drive)
+    monkeypatch.setattr(m, "GcsClient", lambda *a: MagicMock())
+
+    def refresh(meta, **_):
+        if meta["id"] == "bad":
+            raise RuntimeError("reindex incomplete")
+        return {"status": "INDEXED"}
+
+    monkeypatch.setattr(m, "refresh_file", refresh)
+    enqueue = MagicMock()
+    monkeypatch.setattr(m, "enqueue_page", enqueue)
+    args = dict(
+        base=base(),
+        settings_for_drive=lambda *a: replace(base(), cloud_tasks_enabled=False),
+        source_uris=MagicMock(),
+        index=MagicMock(),
+    )
+    with pytest.raises(HTTPException):
+        m.run_page("job", **args)
+    enqueue.assert_not_called()
+    s.mark_failed.assert_not_called()
+    assert ref.get().to_dict()["pageToken"] == ""
+
+    assert m.run_page("job", **args)["status"] == "RUNNING"
+    enqueue.assert_called_once_with(base(), "job", "next")
+    fid, error = s.mark_failed.call_args.args
+    assert fid == "bad" and error.startswith(m.PARKED_ERROR)
+    job = ref.get().to_dict()
+    assert job["pageToken"] == "next" and job["pageAttempts"] == 0 and job["parkedFiles"] == 1

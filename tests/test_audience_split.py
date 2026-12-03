@@ -8,9 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from settings_presets import NO_LEASES_OR_MAPPINGS
+
 import services.sync.main as sync_main
 from services.sync.main import IngestBody, _resolve_audience
-from settings_presets import NO_LEASES_OR_MAPPINGS
 from shared.config import Settings
 from shared.models import Audience, DocState, DocStatus
 

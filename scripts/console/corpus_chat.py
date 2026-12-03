@@ -54,7 +54,7 @@ def _corpus_post_metadata(raw_contexts, config, common, audience):
             result[snap.id] = {"title": post.title, "websiteUrl": post.source_url,
                                "driveUri": data.get("sourceUri"), "fileName": data.get("name")}
         return result
-    except Exception:
+    except Exception:  # noqa: BLE001
         return {}
 
 

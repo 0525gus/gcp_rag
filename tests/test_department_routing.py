@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from settings_presets import NO_LEASES_OR_MAPPINGS
+
 from shared.config import Department, Settings, UnknownDriveError, _departments_from_json
 from shared.rag_engine import ImportOutcome
 

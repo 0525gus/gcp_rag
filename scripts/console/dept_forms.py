@@ -167,19 +167,6 @@ def validate_candidate(payload: dict[str, Any], *, check_existing: bool = True) 
             f"{item['code']} 학과와 중복된 공유드라이브 ID입니다: {', '.join(item['driveIds'])}"
         )
 
-    mins = payload.get("minInstances") if isinstance(payload.get("minInstances"), dict) else {}
-    min_instances: dict[str, int] = {}
-    active_audiences = dept_config.AUDIENCES if split_enabled else ("staff",)
-    for audience in active_audiences:
-        raw = mins.get(audience, 0)
-        try:
-            parsed = int(raw)
-            if parsed < 0:
-                raise ValueError
-            min_instances[audience] = parsed
-        except (TypeError, ValueError):
-            core._field_error(errors, f"minInstances.{audience}", "0 이상의 정수여야 합니다.")
-
     enable_docai_fallback = payload.get("enableDocaiFallback", False)
     if not isinstance(enable_docai_fallback, bool):
         core._field_error(errors, "enableDocaiFallback", "켜기 또는 끄기를 선택해 주세요.")
@@ -213,7 +200,6 @@ def validate_candidate(payload: dict[str, Any], *, check_existing: bool = True) 
             "driveIds": drive_ids,
             "syncFolderIds": sync_ids,
         },
-        "minInstances": min_instances,
         **audience_options,
         "enableDocaiFallback": enable_docai_fallback,
         "enableImageOcr": enable_image_ocr,
@@ -250,7 +236,6 @@ def _render_yaml(
         "keys": body["keys"],
         "buckets": body["buckets"],
         "drive": body["drive"],
-        "minInstances": body["minInstances"],
         "enableDocaiFallback": body.get("enableDocaiFallback", False),
         "enableImageOcr": body.get("enableImageOcr", False),
     }
@@ -308,12 +293,7 @@ def _merge_live_resource_validation(candidate: dict[str, Any], result: dict[str,
 
 
 @router.get("/api/v1/departments")
-def departments() -> dict[str, Any]:
-    return {"departments": cloud_registry.list_department_records()}
-
-
-@router.get("/api/v1/cloud-mcp-services")
-def cloud_mcp_services() -> JSONResponse:
+def departments() -> JSONResponse:
     try:
         return JSONResponse({"departments": cloud_registry.cloud_mcp_department_records()})
     except (FileNotFoundError, OSError, RuntimeError, TypeError, yaml.YAMLError) as exc:
@@ -440,7 +420,7 @@ async def create(request: Request) -> JSONResponse:
 @router.get("/api/v1/departments/{code}/config")
 def get_department_config(code: str) -> JSONResponse:
     try:
-        return JSONResponse(cloud_registry.department_public_config_any(code))
+        return JSONResponse(cloud_registry.cloud_department_public_config(code))
     except (FileNotFoundError, OSError, TypeError, UnicodeError, ValueError, yaml.YAMLError) as exc:
         return JSONResponse(
             {"error": {"code": "NOT_FOUND", "message": str(exc) or "학과 설정을 찾을 수 없습니다."}},
@@ -462,7 +442,7 @@ async def preview_update(code: str, request: Request) -> JSONResponse:
             status_code=400,
         )
     try:
-        current = cloud_registry.department_public_config_any(code)
+        current = cloud_registry.cloud_department_public_config(code)
     except (FileNotFoundError, OSError, TypeError, UnicodeError, ValueError, yaml.YAMLError):
         return JSONResponse(
             {"error": {"code": "NOT_FOUND", "message": "학과 설정을 찾을 수 없습니다."}},
@@ -501,7 +481,7 @@ async def update(code: str, request: Request) -> JSONResponse:
             status_code=400,
         )
     try:
-        current = cloud_registry.department_public_config_any(code)
+        current = cloud_registry.cloud_department_public_config(code)
     except (FileNotFoundError, OSError, TypeError, UnicodeError, ValueError, yaml.YAMLError):
         return JSONResponse(
             {"error": {"code": "NOT_FOUND", "message": "학과 설정을 찾을 수 없습니다."}},
@@ -547,7 +527,7 @@ async def update(code: str, request: Request) -> JSONResponse:
         if cloud_revision != current["configRevision"]:
             raise RuntimeError("Cloud 설정이 변경되었습니다. 다시 열어 주세요.")
         merged = copy.deepcopy(existing)
-        for key in ("name", "corpora", "buckets", "drive", "minInstances", "enableDocaiFallback", "enableImageOcr", "enableDocaiFallbackStaff", "enableDocaiFallbackStudent", "enableImageOcrStaff", "enableImageOcrStudent"):
+        for key in ("name", "corpora", "buckets", "drive", "enableDocaiFallback", "enableImageOcr", "enableDocaiFallbackStaff", "enableDocaiFallbackStudent", "enableImageOcrStaff", "enableImageOcrStudent"):
             merged[key] = copy.deepcopy(candidate[key])
         run = runtime_deploy.start_mcp_deployment(code, cloud_config=merged)
     except FileExistsError as exc:

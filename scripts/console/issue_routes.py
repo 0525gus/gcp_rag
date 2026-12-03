@@ -20,7 +20,7 @@ router = APIRouter()
 def _index_issue_context(code: str):
     if not core.DEPT_CODE_RE.fullmatch(code):
         raise FileNotFoundError(code)
-    config = cloud_registry.department_public_config_any(code)
+    config = cloud_registry.cloud_department_public_config(code)
     drives = core._normalise_ids((config.get("drive") or {}).get("driveIds"))
     common = core._common()
     project = str(common.get("GCP_PROJECT_ID") or "")
@@ -113,7 +113,7 @@ def department_index_issues(code: str, cursor: str = "") -> JSONResponse:
         raise HTTPException(404, "학과 설정을 찾을 수 없습니다.") from None
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return JSONResponse({"error": {"message": f"색인 상태 조회 실패: {str(exc)[:300]}"}}, status_code=503)
 
 
@@ -125,12 +125,12 @@ def department_index_issue_detail(code: str, file_id: str) -> JSONResponse:
         if not detail.get("resolved"):
             try:
                 detail["evidence"] = _index_issue_evidence(file_id, config, common, detail)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 detail["notices"].append("RAG 파일별 결과를 확인하지 못했습니다. 아래 상태와 관련 작업은 조회된 기록입니다.")
         return JSONResponse(detail)
     except FileNotFoundError:
         raise HTTPException(404, "이 학과의 문서 상태를 찾을 수 없습니다.") from None
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return JSONResponse({"error": {"message": f"문서 상태 조회 실패: {str(exc)[:300]}"}}, status_code=503)
 
 
@@ -152,7 +152,7 @@ async def reprocess_index_issue(code: str, file_id: str, request: Request) -> JS
         raise HTTPException(409, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return JSONResponse({"error": {"message": str(exc)[:400]}}, status_code=503)
 
 
@@ -186,5 +186,5 @@ def index_issue_reprocess_history(code: str, file_id: str) -> JSONResponse:
                              "document": index_issues.issue_item(file_id, data)})
     except FileNotFoundError:
         raise HTTPException(404, "이 학과의 문서를 찾을 수 없습니다.") from None
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         return JSONResponse({"error": {"message": str(exc)[:400]}}, status_code=503)

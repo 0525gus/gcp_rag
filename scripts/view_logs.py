@@ -19,8 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts._env import force_utf8_stdout  # noqa: E402
-from scripts.dept_config import list_departments, load_config_env  # noqa: E402
+from scripts._env import force_utf8_stdout
+from scripts.dept_config import list_departments, load_config_env
 
 SEVERITY_ORDER = ("DEFAULT", "DEBUG", "INFO", "NOTICE", "WARNING", "ERROR", "CRITICAL", "ALERT", "EMERGENCY")
 ENTRIES_URL = "https://logging.googleapis.com/v2/entries:list"

@@ -7,11 +7,10 @@ import pytest
 
 import services.sync.main as sync_main
 from shared import rag_engine
-from shared.rag_engine import ImportOutcome
 from shared.models import DocState, DocStatus
+from shared.rag_engine import ImportOutcome
 from shared.rag_import_result import parse_import_results
 from shared.rag_mapping import RagFileMapping
-
 
 DRIVE_FILE_ID = "1eetIrUEnpmrFEn9ui2fQ6Yfr2piiBKrv"
 

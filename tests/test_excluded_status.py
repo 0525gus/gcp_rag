@@ -142,7 +142,7 @@ def test_exclude_route_evicts_without_asking_drive_again(monkeypatch) -> None:
             self.upserts.append(state)
 
     class _Drive2:
-        def is_in_sync_scope(self, *_a, **_k):  # noqa: ANN002
+        def is_in_sync_scope(self, *_a, **_k):
             raise AssertionError("EXCLUDE 라우트에서 범위를 다시 묻지 않는다")
 
     store = _Store()

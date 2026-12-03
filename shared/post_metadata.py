@@ -19,10 +19,10 @@ def parse_post_metadata(payload: bytes) -> PostMetadata:
         raise ValueError("metadata.json exceeds 64 KiB")
     data = json.loads(payload.decode("utf-8-sig"))
     if not isinstance(data, dict):
-        raise ValueError("metadata.json must contain an object")  # noqa: TRY004 - invalid metadata is a value error
+        raise ValueError("metadata.json must contain an object")
     title, url = data.get("title", ""), data.get("source_url", "")
     if not isinstance(title, str) or not isinstance(url, str):
-        raise ValueError("title and source_url must be strings")  # noqa: TRY004
+        raise ValueError("title and source_url must be strings")
     title, url = title.strip(), url.strip()
     if len(title) > 1000 or any(ord(c) < 32 for c in title):
         raise ValueError("invalid metadata title")

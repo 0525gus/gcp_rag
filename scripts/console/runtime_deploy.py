@@ -637,7 +637,6 @@ def start_mcp_deployment(
             "corpusMode": config["corpusMode"],
             "status": "RUNNING",
             "serviceNames": services,
-            "unifiedMcp": True,
             "services": [],
             "steps": [
                 {"key": "config", "label": "설정 확인", "status": "RUNNING", "detail": "YAML 및 MCP 키 검증 중"},

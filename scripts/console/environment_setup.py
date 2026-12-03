@@ -425,7 +425,6 @@ def environment() -> dict[str, Any]:
             kind: bool(common.get(keys[1]) and common.get(keys[2]))
             for kind, keys in docai_setup.KINDS.items()
         },
-        "unifiedMcp": True,
     }
 
 

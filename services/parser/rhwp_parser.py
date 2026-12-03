@@ -111,7 +111,7 @@ def _normalize_tables(ir: object) -> tuple[object, int, int]:
     실패해도 파싱은 살린다 — 원본 IR 을 그대로 돌려준다.
     """
     try:
-        from rhwp.ir.nodes import ParagraphBlock, TableBlock  # noqa: PLC0415
+        from rhwp.ir.nodes import ParagraphBlock, TableBlock
 
         body = getattr(ir, "body", None)
         if body is None:
@@ -238,7 +238,7 @@ def _normalize_tables(ir: object) -> tuple[object, int, int]:
 
 def _count_tables_in_ir(ir: object) -> int | None:
     try:
-        from rhwp.ir.nodes import TableBlock  # noqa: PLC0415
+        from rhwp.ir.nodes import TableBlock
 
         iter_blocks = getattr(ir, "iter_blocks", None)
         if not callable(iter_blocks):

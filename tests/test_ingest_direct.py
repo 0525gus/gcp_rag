@@ -13,10 +13,10 @@ if str(ROOT) not in sys.path:
 
 openpyxl = pytest.importorskip("openpyxl")
 
-import services.sync.main as sync_main  # noqa: E402
-from services.sync.main import IngestBody, _ingest_direct  # noqa: E402
-from shared.config import Settings  # noqa: E402
-from shared.path_context import PathContext  # noqa: E402
+import services.sync.main as sync_main
+from services.sync.main import IngestBody, _ingest_direct
+from shared.config import Settings
+from shared.path_context import PathContext
 
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -59,7 +59,7 @@ class _Gcs:
         self.md.append((file_id, markdown))
         return f"gs://nb/{file_id}.md"
 
-    def upload_bytes(self, data, bucket, blob_name, content_type=None) -> str:  # noqa: ANN001
+    def upload_bytes(self, data, bucket, blob_name, content_type=None) -> str:
         self.blobs.append(blob_name)
         return f"gs://{bucket}/{blob_name}"
 
@@ -197,7 +197,7 @@ def test_binary_file_keeps_copy_plus_sidecar(monkeypatch) -> None:
 
 
 def test_scanned_pdf_falls_back_to_sidecar() -> None:
-    from pypdf import PdfWriter  # noqa: PLC0415
+    from pypdf import PdfWriter
 
     writer = PdfWriter()
     writer.add_blank_page(width=100, height=100)
@@ -268,7 +268,7 @@ def test_no_extractor_format_skips_reindex_when_hash_matches() -> None:
         def should_skip_reindex(self, file_id: str, content_hash: str) -> bool:
             return True
 
-        def touch_modified_time(self, file_id: str, modified_time) -> None:  # noqa: ANN001
+        def touch_modified_time(self, file_id: str, modified_time) -> None:
             self.touched.append(file_id)
 
     gcs, store = _Gcs(), _Skipping()
@@ -310,9 +310,9 @@ def test_split_pdf_parts_are_not_measured_against_the_original_size(monkeypatch)
 
 
 def test_unsplittable_oversized_pdf_still_goes_to_split_queue(monkeypatch) -> None:
-    from shared.pdf_split import PdfSplitError  # noqa: PLC0415
+    from shared.pdf_split import PdfSplitError
 
-    def _boom(data, limit):  # noqa: ANN001
+    def _boom(data, limit):
         raise PdfSplitError("깨진 PDF")
 
     monkeypatch.setattr(sync_main, "_pdf_text_profile", lambda _data: sync_main.PdfTextProfile(1, 1, None))

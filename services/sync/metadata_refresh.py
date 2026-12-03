@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -12,6 +13,11 @@ from shared.index_guard import document_mutation
 from shared.models import DocStatus
 from shared.path_context import build_breadcrumb_markdown
 from shared.task_queue import IndexTaskQueue
+
+logger = logging.getLogger("sync_service")
+
+PAGE_ATTEMPTS = 2
+PARKED_ERROR = "METADATA_REFRESH_FAILED"
 
 
 def _source_ref(store, file_id):
@@ -159,6 +165,13 @@ def refresh_file(meta, *, store, settings, drive, gcs, source_uris, index):
         return {"status": "INDEXED", "result": result}
 
 
+def _park(store, settings, fid, error):
+    with document_mutation(store, settings, [fid]):
+        state = store.get(fid)
+        if state and state.status in {DocStatus.INDEXED, DocStatus.PARSED}:
+            store.mark_failed(fid, f"{PARKED_ERROR}: {error}")
+
+
 def run_page(job_id, *, base, settings_for_drive, source_uris, index):
     from shared.firestore_state import DocStateStore
 
@@ -172,10 +185,12 @@ def run_page(job_id, *, base, settings_for_drive, source_uris, index):
     lock = "metadata-refresh:" + job_id
     if not store.try_acquire_lock(lock, ttl_seconds=1800):
         raise HTTPException(409, "Metadata job already running")
+    attempt = int(job.get("pageAttempts") or 0) + 1
     try:
         job = ref.get().to_dict() or {}
         if job.get("status") == "DONE":
             return {"jobId": job_id, "status": "DONE"}
+        attempt = int(job.get("pageAttempts") or 0) + 1
         settings = settings_for_drive(base, job["driveId"])
         drive = DriveClient()
         gcs = GcsClient(settings)
@@ -185,7 +200,7 @@ def run_page(job_id, *, base, settings_for_drive, source_uris, index):
             ref.set({"status": "DONE", "reason": "out_of_folder_scope"}, merge=True)
             return {"jobId": job_id, "status": "DONE"}
         page = drive.list_folder_page(job["folderId"], job.get("pageToken") or "")
-        failures = []
+        failures = {}
         for meta in page.get("files", []):
             if (
                 meta.get("name") == "metadata.json"
@@ -207,14 +222,19 @@ def run_page(job_id, *, base, settings_for_drive, source_uris, index):
                 )
                 item.set({**result, "updatedAt": datetime.now(UTC)})
                 if result.get("status") == "RETRY":
-                    failures.append(meta["id"])
+                    failures[meta["id"]] = result.get("error") or "RETRY"
             except Exception as exc:  # noqa: BLE001 - preserve other files and retry this page
                 item.set(
                     {"status": "FAILED", "error": str(exc)[:1000], "updatedAt": datetime.now(UTC)}
                 )
-                failures.append(meta["id"])
-        if failures:
+                failures[meta["id"]] = str(exc)[:1000]
+        if failures and attempt < PAGE_ATTEMPTS:
             raise RuntimeError(f"metadata refresh failed for {len(failures)} file(s)")
+        for fid, error in failures.items():
+            try:
+                _park(store, settings, fid, error)
+            except Exception:
+                logger.exception("metadata refresh could not park %s", fid)
         next_token = page.get("nextPageToken") or ""
         if next_token:
             enqueue_page(base, job_id, next_token)
@@ -222,6 +242,8 @@ def run_page(job_id, *, base, settings_for_drive, source_uris, index):
             {
                 "status": "RUNNING" if next_token else "DONE",
                 "pageToken": next_token,
+                "pageAttempts": 0,
+                "parkedFiles": int(job.get("parkedFiles") or 0) + len(failures),
                 "error": None,
                 "updatedAt": datetime.now(UTC),
             },
@@ -230,7 +252,12 @@ def run_page(job_id, *, base, settings_for_drive, source_uris, index):
         return {"jobId": job_id, "status": "RUNNING" if next_token else "DONE"}
     except Exception as exc:
         ref.set(
-            {"status": "FAILED", "error": str(exc)[:1000], "updatedAt": datetime.now(UTC)},
+            {
+                "status": "FAILED",
+                "error": str(exc)[:1000],
+                "pageAttempts": attempt,
+                "updatedAt": datetime.now(UTC),
+            },
             merge=True,
         )
         raise HTTPException(503, "metadata refresh failed; task will retry") from exc

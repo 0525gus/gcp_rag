@@ -52,7 +52,7 @@ def parse_routes(snapshot: dict, project: str, region: str) -> dict[str, SearchS
         raise ValueError("Invalid MCP registry")
     routes = json.loads(encoded_routes, object_pairs_hook=_unique_object)
     if not isinstance(routes, dict):
-        raise ValueError("Invalid MCP registry")  # noqa: TRY004 - invalid serialized data
+        raise ValueError("Invalid MCP registry")
     result = {}
     for digest, item in routes.items():
         if not re.fullmatch(r"[a-f0-9]{64}", digest) or not isinstance(item, dict):

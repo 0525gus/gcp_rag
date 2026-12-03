@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import io
-from dataclasses import dataclass, replace
 import logging
 import os
 import re
@@ -9,6 +8,7 @@ import sys
 import time
 import uuid
 from contextlib import asynccontextmanager
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -21,15 +21,27 @@ _ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from shared.config import Settings, UnknownDriveError, get_settings  # noqa: E402
-from shared.drive import DriveClient, parse_drive_size
 from services.sync import metadata_refresh
-from shared.ocr_status import is_empty_ocr_error  # noqa: E402
-from shared.firestore_state import DocStateStore  # noqa: E402
-from shared.gcs import GcsClient, gs_uri  # noqa: E402
-from shared.hashing import sha256_bytes, sha256_text  # noqa: E402
-from shared.logging_config import setup_logging  # noqa: E402
-from shared.mime_types import (  # noqa: E402
+from shared.config import Settings, UnknownDriveError, get_settings
+from shared.drive import DriveClient, parse_drive_size
+from shared.firestore_state import DocStateStore
+from shared.gcs import GcsClient, gs_uri
+from shared.hashing import sha256_bytes, sha256_text
+from shared.html_text import html_to_text
+from shared.index_guard import (
+    MutationLease,
+    MutationOwnershipLost,
+    StaleIndexTask,
+    activate,
+    check_active_mutation,
+    check_versions,
+    document_mutation,
+    document_version,
+    mutation_lock_names,
+    routing_version,
+)
+from shared.logging_config import setup_logging
+from shared.mime_types import (
     GOOGLE_EXPORT_MAP,
     IMAGE_OCR_MAX_BYTES,
     IMAGE_OCR_MIME,
@@ -43,27 +55,23 @@ from shared.mime_types import (  # noqa: E402
     is_hwpx,
     rag_size_limit,
 )
-from shared.pdf_split import PdfSplitError, split_pdf  # noqa: E402
-from shared.xlsx_md import XlsxParseError, xlsx_to_markdown  # noqa: E402
-from shared.html_text import html_to_text  # noqa: E402
-from shared.models import Audience, DocState, DocStatus, ParseRoute  # noqa: E402
-from shared.path_context import (  # noqa: E402
+from shared.models import Audience, DocState, DocStatus, ParseRoute
+from shared.ocr_status import is_empty_ocr_error
+from shared.path_context import (
     PathContext,
     build_breadcrumb_markdown,
 )
-from shared.rag_engine import (  # noqa: E402
+from shared.pdf_split import PdfSplitError, split_pdf
+from shared.rag_engine import (
     MAX_IMPORT_URIS,
     ImportOutcome,
     RagEngineClient,
     RagImportThrottledError,
 )
-from shared.rag_mapping import RagFileMapping, RagFileMappingStore  # noqa: E402
-from shared.search_postprocess import extract_file_id  # noqa: E402
-from shared.task_queue import IndexTaskQueue  # noqa: E402
-from shared.index_guard import (  # noqa: E402
-    MutationLease, MutationOwnershipLost, StaleIndexTask, activate, check_active_mutation,
-    check_versions, document_mutation, document_version, mutation_lock_names, routing_version,
-)
+from shared.rag_mapping import RagFileMapping, RagFileMappingStore
+from shared.search_postprocess import extract_file_id
+from shared.task_queue import IndexTaskQueue
+from shared.xlsx_md import XlsxParseError, xlsx_to_markdown
 
 setup_logging()
 logger = logging.getLogger("sync_service")
@@ -107,7 +115,7 @@ def _pdf_text_profile(data: bytes) -> PdfTextProfile:
     페이지가 없거나 PDF 자체를 읽지 못하면 사유를 돌려주고, 호출자는 OCR 또는
     경로 사이드카로 분기한다.
     """
-    from pypdf import PdfReader  # noqa: PLC0415
+    from pypdf import PdfReader
 
     try:
         reader = PdfReader(io.BytesIO(data))
@@ -405,7 +413,7 @@ def _publish_backfill_progress(
     }
     try:
         store.update_sync_run(body.run_id, payload)
-    except Exception:  # noqa: BLE001 - 관측 실패가 실제 동기화를 중단하면 안 된다.
+    except Exception:
         logger.exception("failed to publish backfill progress run=%s", body.run_id)
 
 
@@ -545,7 +553,7 @@ def _backfill_run_locked(body: BackfillRunBody, store: DocStateStore) -> dict[st
                         raise RuntimeError("student corpus import incomplete")
                     if part.ok:
                         _mark_indexed_states(store, ids)
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("backfill index flush failed")
             return len(dict.fromkeys(ids))
         with lock:
@@ -597,7 +605,7 @@ def _backfill_run_locked(body: BackfillRunBody, store: DocStateStore) -> dict[st
             processed_count += 1
             try:
                 ch, result = fut.result()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 logger.exception("backfill ingest worker failed")
                 with lock:
                     totals["failed"] += 1
@@ -1067,7 +1075,7 @@ def _ingest_locked(
             )
         )
         return {"fileId": body.file_id, "status": DocStatus.SKIPPED.value}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("ingest failed: %s", body.file_id)
         store.enqueue_dlq(
             body.file_id,
@@ -1919,7 +1927,7 @@ def _sync_student_corpus_locked(
     rag = RagEngineClient(settings, corpus_name=settings.rag_corpus_name_student)
     try:
         removed = rag.delete_files_by_ids(sorted(touched))
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("학생 코퍼스 pre-delete 실패 files=%s", len(touched))
         raise
 
@@ -2339,7 +2347,7 @@ def _index_gcs_locked(body: IndexGcsBody, settings: Settings, store: DocStateSto
 
 def _index_job_refs(settings: Settings, job_id: str):
     store = DocStateStore(settings)
-    job = store._db.collection(settings.sync_job_collection).document(job_id)  # noqa: SLF001
+    job = store._db.collection(settings.sync_job_collection).document(job_id)
     return store, job, job.collection("parts")
 
 
@@ -2475,7 +2483,7 @@ def index_gcs_async(body: IndexGcsBody) -> dict[str, Any]:
 
     job_store, job_ref, parts_ref = _index_job_refs(settings, job_id)
     deadline = datetime.now(UTC) + timedelta(seconds=settings.index_job_timeout_seconds)
-    batch = job_store._db.batch()  # noqa: SLF001
+    batch = job_store._db.batch()
     batch.set(
         job_ref,
         {
@@ -2745,7 +2753,7 @@ def _job_set(job_id: str, **fields: Any) -> None:
     from google.cloud import firestore
 
     store = DocStateStore()
-    store._db.collection(get_settings().sync_job_collection).document(job_id).set(  # noqa: SLF001
+    store._db.collection(get_settings().sync_job_collection).document(job_id).set(
         {"jobId": job_id, "updatedAt": firestore.SERVER_TIMESTAMP, **fields},
         merge=True,
     )
@@ -2754,7 +2762,7 @@ def _job_set(job_id: str, **fields: Any) -> None:
 @app.get("/sync/jobs/{job_id}")
 def job_status(job_id: str) -> dict[str, Any]:
     store = DocStateStore()
-    jobs = store._db.collection(get_settings().sync_job_collection)  # noqa: SLF001
+    jobs = store._db.collection(get_settings().sync_job_collection)
     snap = jobs.document(job_id).get()
     if not snap.exists:
         raise HTTPException(status_code=404, detail=f"unknown job: {job_id}")
@@ -2809,7 +2817,7 @@ def _run_reindex_job(job_id: str, body: ReindexPendingBody) -> None:
         result = _reindex_pending_sync(body)
         _job_set(job_id, status="DONE", result=result, totals=result.get("totals"))
         logger.info("reindex job %s done: %s", job_id, result.get("totals"))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("reindex job %s failed", job_id)
         _job_set(job_id, status="FAILED", error=str(exc)[:1000])
 
@@ -2839,7 +2847,7 @@ def _reindex_group(
             for fid in uniq_ids:
                 try:
                     store.clear_dlq(fid)
-                except Exception:  # noqa: BLE001
+                except Exception:
                     logger.exception("failed to clear recovered DLQ entry: %s", fid)
         totals["indexed"] += outcome.imported
         totals["failed"] += max(0, len(uris) - outcome.imported)
@@ -2861,7 +2869,7 @@ def _reindex_group(
                     modifiedTime=doc.modified_time,
                     sourceUri=doc.source_uri,
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:
                 logger.exception(
                     "failed to enqueue no-URI document for ingest retry: %s",
                     doc.file_id,
@@ -2876,7 +2884,7 @@ def _reindex_group(
         if len(pending_uris) >= body.index_batch_size:
             try:
                 flush()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 logger.exception("reindex-pending flush failed")
                 totals["failed"] += len(pending_uris)
                 pending_uris, pending_ids = [], []
@@ -2885,7 +2893,7 @@ def _reindex_group(
 
     try:
         flush()
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("reindex-pending final flush failed")
         totals["failed"] += len(pending_uris)
         pending_uris, pending_ids = [], []
@@ -3001,7 +3009,7 @@ def retry_failed(body: RetryFailedBody) -> dict[str, Any]:
         for fid in uniq_ids:
             try:
                 store.clear_dlq(fid)
-            except Exception:  # noqa: BLE001
+            except Exception:
                 logger.exception("failed to clear recovered DLQ entry: %s", fid)
         totals["recovered"] += len(uniq_ids)
         totals["indexed"] += indexed
@@ -3042,7 +3050,7 @@ def retry_failed(body: RetryFailedBody) -> dict[str, Any]:
                 gcs=gcs,
                 drive=drive,
             )
-        except Exception:  # noqa: BLE001
+        except Exception:
             logger.exception("retry-failed ingest raised: %s", doc.file_id)
             totals["stillFailed"] += 1
             continue
@@ -3061,7 +3069,7 @@ def retry_failed(body: RetryFailedBody) -> dict[str, Any]:
             if len(pending_uris) >= body.index_batch_size:
                 try:
                     flush()
-                except Exception:  # noqa: BLE001
+                except Exception:
                     logger.exception("retry-failed flush failed")
                     totals["stillFailed"] += len(set(pending_ids))
                     pending_uris, pending_ids = [], []
@@ -3073,7 +3081,7 @@ def retry_failed(body: RetryFailedBody) -> dict[str, Any]:
 
     try:
         flush()
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception("retry-failed final flush failed")
         totals["stillFailed"] += len(set(pending_ids))
         pending_uris, pending_ids = [], []

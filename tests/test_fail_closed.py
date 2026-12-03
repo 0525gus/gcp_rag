@@ -1,14 +1,14 @@
-from dataclasses import replace
-from unittest.mock import Mock
-from types import SimpleNamespace
 import time
+from dataclasses import replace
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 from google.api_core.exceptions import NotFound, PermissionDenied, ResourceExhausted
+from settings_presets import NO_LEASES_OR_MAPPINGS
 
 import services.sync.main as sync_main
 import shared.rag_engine as rag_engine
-from settings_presets import NO_LEASES_OR_MAPPINGS
 from shared.config import Department, Settings, _departments_from_json
 from shared.models import Audience, DocState
 from shared.rag_engine import ImportOutcome, RagEngineClient
