@@ -170,7 +170,7 @@ def test_merged_header_row_loses_cells_without_recovery() -> None:
 
 @pytest.mark.parametrize("merge", ["A1:C1", "A1:D1"])
 def test_parse_recovers_every_cell_for_merged_header(merge: str) -> None:
-    from services.parser.hwpx_parser import parse_hwpx_bytes  # noqa: PLC0415
+    from services.parser.hwpx_parser import parse_hwpx_bytes
 
     cols = 3 if merge == "A1:C1" else 4
     doc = _doc_with_table(merge, cols=cols)
@@ -185,7 +185,7 @@ def test_parse_recovers_every_cell_for_merged_header(merge: str) -> None:
 
 
 def test_parse_repairs_rows_split_by_cell_newlines() -> None:
-    from services.parser.hwpx_parser import parse_hwpx_bytes  # noqa: PLC0415
+    from services.parser.hwpx_parser import parse_hwpx_bytes
 
     doc = hwpx.HwpxDocument.new()
     doc.add_paragraph("머리")
@@ -207,7 +207,7 @@ def test_parse_repairs_rows_split_by_cell_newlines() -> None:
 
 @pytest.mark.parametrize("merge", [None, "A2:B2", "A1:A2", "B2:C3"])
 def test_healthy_documents_are_byte_identical(merge: str | None) -> None:
-    from services.parser.hwpx_parser import parse_hwpx_bytes  # noqa: PLC0415
+    from services.parser.hwpx_parser import parse_hwpx_bytes
 
     doc = _doc_with_table(merge)
     data = doc.to_bytes()

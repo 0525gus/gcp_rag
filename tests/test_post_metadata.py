@@ -1,15 +1,15 @@
+import json
 from dataclasses import replace
 from unittest.mock import MagicMock
-import json
 
 import pytest
 
-from shared.post_metadata import parse_post_metadata, METADATA_MAX_BYTES
+from services.sync import main as sync
 from shared.drive import DriveClient
 from shared.models import DocState, DocStatus
-from shared.path_context import build_path_context, build_breadcrumb_markdown
+from shared.path_context import build_breadcrumb_markdown, build_path_context
+from shared.post_metadata import METADATA_MAX_BYTES, parse_post_metadata
 from shared.search_postprocess import citation_label
-from services.sync import main as sync
 
 
 def test_metadata_validates_two_fields_and_ignores_extra_fields():

@@ -8,12 +8,12 @@ from dataclasses import dataclass
 from typing import Any
 
 import agentplatform
-from google.api_core import exceptions as gcp_exceptions
 from agentplatform import rag
+from google.api_core import exceptions as gcp_exceptions
 
 from shared.config import Settings, get_settings
-from shared.index_guard import check_active_mutation
 from shared.gcs import GcsClient, gs_uri
+from shared.index_guard import check_active_mutation
 from shared.models import SearchHit, SearchSource
 from shared.rag_import_result import RagImportResult, parse_import_results
 from shared.rag_mapping import RagFileMapping, RagFileMappingStore
@@ -324,7 +324,7 @@ class RagEngineClient:
                     sink_uri,
                 )
                 return results
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 last_error = exc
                 if attempt < 3:
                     time.sleep(delay)

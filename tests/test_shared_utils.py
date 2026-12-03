@@ -6,9 +6,9 @@ from services.parser.cleanup import cleanup_markdown, strip_noise
 from shared.drive import DriveClient
 from shared.folder_scope import is_under_folder_allowlist
 from shared.gcs import parse_gs_uri
+from shared.lexical_rerank import query_terms, term_coverage
 from shared.mime_types import RouteKind, classify_route, is_hwp_family, is_hwpx
 from shared.models import SearchHit, SearchSource
-from shared.lexical_rerank import query_terms, term_coverage
 from shared.search_postprocess import (
     citation_label,
     extract_file_id,

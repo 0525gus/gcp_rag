@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 
 import services.sync.main as sync_main
-from shared.rag_engine import ImportOutcome
 from shared.models import DocState, DocStatus
+from shared.rag_engine import ImportOutcome
 
 for _key, _val in (
     ("GCP_PROJECT_ID", "test-project"),

@@ -20,7 +20,10 @@ def cut(s, n):
 
 def score(rs, key="rank"):
     n = len(rs)
-    h = lambda k: sum(1 for r in rs if r[key] and r[key] <= k)
+
+    def h(k):
+        return sum(1 for r in rs if r[key] and r[key] <= k)
+
     mrr = sum((1.0 / r[key]) if r[key] else 0.0 for r in rs) / n
     return n, h(1), h(3), h(5), mrr
 
@@ -69,7 +72,12 @@ w("## Ⅱ. 결과 요약")
 w("")
 w("| 기준 | hit@1 | hit@3 | hit@5 | MRR |")
 w("|---|---:|---:|---:|---:|")
-pc = lambda x, t: f"{x}/{t} ({x/t*100:.0f}%)"
+
+
+def pc(x, t):
+    return f"{x}/{t} ({x/t*100:.0f}%)"
+
+
 w(f"| 정확히 그 파일 | {pc(h1,n)} | {pc(h3,n)} | **{pc(h5,n)}** | {mrr:.3f} |")
 w(f"| 같은 자료묶음 | {pc(bh1,bn)} | {pc(bh3,bn)} | {pc(bh5,bn)} | {bmrr:.3f} |")
 w("")

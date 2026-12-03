@@ -7,14 +7,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import services.sync.main as sync_main  # noqa: E402
-from services.sync.main import ReconcileBody, reconcile  # noqa: E402
-from shared import rag_engine  # noqa: E402
 from settings_presets import NO_LEASES_OR_MAPPINGS
-from shared.config import Settings  # noqa: E402
-from shared.firestore_state import DocStateStore  # noqa: E402
-from shared.models import DocState, DocStatus  # noqa: E402
-from shared.rag_engine import RagEngineClient  # noqa: E402
+
+import services.sync.main as sync_main
+from services.sync.main import ReconcileBody, reconcile
+from shared import rag_engine
+from shared.config import Settings
+from shared.firestore_state import DocStateStore
+from shared.models import DocState, DocStatus
+from shared.rag_engine import RagEngineClient
 
 
 class _FakeStore(DocStateStore):
@@ -258,7 +259,7 @@ def _fake_gcs(names: list[str] | dict[str, list[str]]):
 
     client = object.__new__(GcsClient)
     backend = _FakeGcsBackend(names)
-    client._client = backend  # noqa: SLF001
+    client._client = backend
     return client, backend
 
 
@@ -503,7 +504,7 @@ def test_import_retries_on_corpus_busy(monkeypatch) -> None:
 
     calls: list[int] = []
 
-    def _flaky(corpus, uris, transformation_config=None):  # noqa: ANN001
+    def _flaky(corpus, uris, transformation_config=None):
         calls.append(1)
         if len(calls) < 3:
             raise RuntimeError(

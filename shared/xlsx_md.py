@@ -83,7 +83,7 @@ def _load(data: bytes):
             raise XlsxParseError(f"복구 후에도 열리지 않음: {inner}") from exc
     except zipfile.BadZipFile as exc:
         raise XlsxParseError(f"ZIP 아님(손상 추정): {exc}") from exc
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         raise XlsxParseError(f"{type(exc).__name__}: {exc}") from exc
 
 

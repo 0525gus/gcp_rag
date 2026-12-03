@@ -1,13 +1,13 @@
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
+import tempfile
+import threading
+import urllib.request
 from pathlib import Path
 
-import urllib.request
-import threading
-import tempfile
-import subprocess
-import shutil
-import os
 import pytest
 from fastapi.testclient import TestClient
 

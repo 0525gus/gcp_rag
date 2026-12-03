@@ -9,7 +9,7 @@ import pytest
 
 openpyxl = pytest.importorskip("openpyxl")
 
-from shared.xlsx_md import MAX_BYTES, XlsxParseError, xlsx_to_markdown  # noqa: E402
+from shared.xlsx_md import MAX_BYTES, XlsxParseError, xlsx_to_markdown
 
 
 def _book(sheets: dict[str, list[list[object]]]) -> bytes:
@@ -209,12 +209,12 @@ def test_workbook_without_merges_is_unaffected() -> None:
 
 
 def test_merge_propagation_never_overwrites_a_real_value() -> None:
-    from shared.xlsx_md import _sheet_rows  # noqa: PLC0415
+    from shared.xlsx_md import _sheet_rows
 
     class _Ws:
         min_row = 1
 
-        def iter_rows(self, values_only=True):  # noqa: ARG002
+        def iter_rows(self, values_only=True):
             yield ("교육", "강의")
             yield ("연구", "실습")
 

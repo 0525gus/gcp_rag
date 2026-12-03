@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from shared.xlsx_md import XlsxParseError, xlsx_to_markdown  # noqa: E402
+from shared.xlsx_md import XlsxParseError, xlsx_to_markdown
 
 
 def main() -> int:

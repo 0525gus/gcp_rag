@@ -81,7 +81,7 @@ class RegistryAdmin:
             raise ValueError("Configuration secret version belongs to another project")
         configs = json.loads(base64.b64decode(body["payload"]["data"]))
         if not isinstance(configs, dict):
-            raise ValueError("Invalid MCP department configurations")  # noqa: TRY004
+            raise ValueError("Invalid MCP department configurations")
         return snap, record, configs
 
     def write(self, configs: dict, *, service_url: str = "", expected_revision: str | None = None):

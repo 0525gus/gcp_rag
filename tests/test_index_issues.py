@@ -1,7 +1,7 @@
+import urllib.request
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-import urllib.request
 import pytest
 from fastapi.testclient import TestClient
 

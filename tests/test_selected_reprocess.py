@@ -6,16 +6,16 @@ from unittest.mock import MagicMock
 
 import pytest
 import yaml
-from starlette.exceptions import HTTPException
-from fastapi.testclient import TestClient
-
 from fake_firestore import MemoryDb
+from fastapi.testclient import TestClient
+from starlette.exceptions import HTTPException
+from test_index_issues import Db
+
 from scripts import common_config, dept_gui, gcp_cli
 from scripts.console import core, drive_lookup, issue_routes, sync_history
 from services.sync import main as sync
 from shared.firestore_state import DocStateStore
 from shared.models import DocState, DocStatus
-from test_index_issues import Db
 
 
 @pytest.fixture

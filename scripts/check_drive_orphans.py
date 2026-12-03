@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts._env import force_utf8_stdout  # noqa: E402
-from scripts.dept_config import load_config_env  # noqa: E402
+from scripts._env import force_utf8_stdout
+from scripts.dept_config import load_config_env
 
 LIVE_STATUSES = ("INDEXED", "PARSED")
 

@@ -13,17 +13,17 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import services.sync.main as sync_main  # noqa: E402
-from services.parser.cleanup import cleanup_markdown  # noqa: E402
-from services.parser.engine import parse_document_bytes  # noqa: E402
-from services.parser.quality_gate import (  # noqa: E402
+import services.sync.main as sync_main
+from services.parser.cleanup import cleanup_markdown
+from services.parser.engine import parse_document_bytes
+from services.parser.quality_gate import (
     count_markdown_tables,
     evaluate_quality,
 )
-from shared.config import Settings  # noqa: E402
-from shared.hashing import sha256_text  # noqa: E402
-from shared.models import DocStatus  # noqa: E402
-from shared.path_context import PathContext  # noqa: E402
+from shared.config import Settings
+from shared.hashing import sha256_text
+from shared.models import DocStatus
+from shared.path_context import PathContext
 
 # Drive 가 실제로 붙이는 MIME. 확장자로 추측하면 라우트가 달라져 검증이 무의미해진다.
 EXT_MIME = {
@@ -166,7 +166,7 @@ class ParserStub:
     def __exit__(self, *exc: object) -> bool:
         return False
 
-    def post(self, url: str, headers=None, json=None):  # noqa: A002
+    def post(self, url: str, headers=None, json=None):
         self.calls += 1
         file_id = json["fileId"]
         mime = json["mimeType"]
@@ -234,7 +234,7 @@ def main() -> int:
 
     class _Httpx:
         @staticmethod
-        def Client(**kw: Any) -> ParserStub:  # noqa: N802
+        def Client(**kw: Any) -> ParserStub:
             return parser
 
     sync_main.httpx = _Httpx

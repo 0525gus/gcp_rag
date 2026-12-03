@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from shared.search_response import response_documents  # noqa: E402
+from shared.search_response import response_documents
 
 
 async def measure(args: argparse.Namespace) -> None:
@@ -65,7 +65,7 @@ async def measure(args: argparse.Namespace) -> None:
                                 structured = result.structuredContent or {}
                                 row["chunk_count"] = structured.get("chunkCount")
                             phase = "close"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             row["status"] = "error"
             row["error_type"] = type(exc).__name__
             row["error_phase"] = phase

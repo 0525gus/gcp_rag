@@ -14,25 +14,24 @@ _ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from shared.config import get_settings  # noqa: E402
-from shared.gcs import GcsClient, parse_gs_uri  # noqa: E402
-from shared.hashing import sha256_text  # noqa: E402
-from shared.logging_config import setup_logging  # noqa: E402
-from shared.mime_types import is_hwpx  # noqa: E402
-from shared.models import ParseResult, ParseRoute  # noqa: E402
-
-from services.parser.cleanup import cleanup_markdown  # noqa: E402
-from services.parser.engine import (  # noqa: E402
+from services.parser.cleanup import cleanup_markdown
+from services.parser.engine import (
     can_parse,
     engine_status,
     is_hwpx_filename,
     parse_document_bytes,
 )
-from services.parser.hwpx_parser import ENGINE as HWPX_ENGINE  # noqa: E402
-from services.parser.quality_gate import (  # noqa: E402
+from services.parser.hwpx_parser import ENGINE as HWPX_ENGINE
+from services.parser.quality_gate import (
     count_markdown_tables,
     evaluate_quality,
 )
+from shared.config import get_settings
+from shared.gcs import GcsClient, parse_gs_uri
+from shared.hashing import sha256_text
+from shared.logging_config import setup_logging
+from shared.mime_types import is_hwpx
+from shared.models import ParseResult, ParseRoute
 
 setup_logging()
 logger = logging.getLogger("parser_service")
@@ -138,7 +137,7 @@ def parse_document(req: ParseRequestBody) -> JSONResponse:
 
     try:
         raw = gcs.download_bytes(req.gcs_uri)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("GCS download failed: %s", req.gcs_uri)
         raise HTTPException(status_code=400, detail=f"GCS download failed: {exc}") from exc
 
@@ -147,7 +146,7 @@ def parse_document(req: ParseRequestBody) -> JSONResponse:
         markdown = cleanup_markdown(parsed.markdown)
         parsed.metrics.text_length = len(markdown)
         parsed.metrics.tables_rendered = count_markdown_tables(markdown)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         logger.exception("parse failed for %s", req.file_id)
         raise HTTPException(
             status_code=422,
@@ -219,7 +218,7 @@ def parse_document(req: ParseRequestBody) -> JSONResponse:
                 )
                 gate_status = "logged"
             else:
-                from services.parser.fallback_docai import (  # noqa: PLC0415
+                from services.parser.fallback_docai import (
                     FallbackParseError,
                     fallback_parse,
                 )

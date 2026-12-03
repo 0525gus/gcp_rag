@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 _E = TypeVar("_E", bound=Enum)
 
 
-def _coerce_enum(enum_cls: type[_E], raw: Any, fallback: _E) -> _E:  # noqa: UP047
+def _coerce_enum(enum_cls: type[_E], raw: Any, fallback: _E) -> _E:
     # UP047(PEP 695 제네릭)은 3.12+ 전용 문법이라 requires-python=">=3.11" 을 깬다.
     if isinstance(raw, enum_cls):
         return raw

@@ -6,8 +6,8 @@ import pytest
 
 import services.sync.main as sync_main
 from shared.gcs import GcsClient
-from shared.rag_engine import ImportOutcome
 from shared.models import DocState, DocStatus, SearchHit, SearchSource
+from shared.rag_engine import ImportOutcome
 from shared.search_postprocess import postprocess_hits
 
 

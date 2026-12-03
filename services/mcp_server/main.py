@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import copy
 import asyncio
+import copy
 import hmac
 import logging
 import os
@@ -9,9 +9,9 @@ import sys
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -24,34 +24,33 @@ _ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from shared.config import get_settings  # noqa: E402
-from shared.firestore_state import DocStateStore  # noqa: E402
-from shared.logging_config import setup_logging  # noqa: E402
-from shared.lexical_rerank import normalize_title, rrf_rerank  # noqa: E402
-from shared.models import DocStatus  # noqa: E402
-from shared.rag_engine import RagEngineClient  # noqa: E402
-from shared.search_postprocess import (  # noqa: E402
-    citation_label,
-    postprocess_hits,
-)
-
-from shared.html_text import clean_html_evidence  # noqa: E402
-from shared.source_links import citation_links  # noqa: E402
-from shared.mcp_routing import RouteRegistry, SearchScope  # noqa: E402
-from shared.model_reranker import (  # noqa: E402
+from shared.config import get_settings
+from shared.firestore_state import DocStateStore
+from shared.html_text import clean_html_evidence
+from shared.lexical_rerank import normalize_title, rrf_rerank
+from shared.logging_config import setup_logging
+from shared.mcp_routing import RouteRegistry, SearchScope
+from shared.model_reranker import (
     RerankRecord,
     cross_encoder_order,
     llm_reranker_order,
 )
-from shared.query_rewriter import rewrite_query, should_rewrite_query  # noqa: E402
-from shared.retrieval_channels import RETRIEVAL_CHANNELS, rank_channel  # noqa: E402
-from shared.search_fusion import rrf_merge_hit_lists  # noqa: E402
-from shared.search_response import (  # noqa: E402
+from shared.models import DocStatus
+from shared.query_rewriter import rewrite_query, should_rewrite_query
+from shared.rag_engine import RagEngineClient
+from shared.retrieval_channels import RETRIEVAL_CHANNELS, rank_channel
+from shared.search_fusion import rrf_merge_hit_lists
+from shared.search_postprocess import (
+    citation_label,
+    postprocess_hits,
+)
+from shared.search_response import (
     EvidenceDocument,
     SearchResponse,
     build_search_response,
     current_date_kst,
 )
+from shared.source_links import citation_links
 
 setup_logging()
 logger = logging.getLogger("mcp_server")
@@ -94,7 +93,7 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
         if ROUTING_MODE == "registry":
             try:
                 scope = await asyncio.to_thread(route_registry.resolve, token)
-            except Exception:
+            except Exception:  # noqa: BLE001
                 logger.error("MCP route registry lookup failed")
                 return JSONResponse({"error": "routing_unavailable"}, status_code=503)
             if scope is None:

@@ -4,15 +4,14 @@ import json
 from types import SimpleNamespace
 
 import pytest
-
-import services.sync.main as sync_main
-from shared.rag_engine import ImportOutcome
-from shared.task_queue import IndexTaskQueue
-from shared.models import DocState, DocStatus
-from shared.firestore_state import DocStateStore
-from shared.index_guard import document_version, routing_version
 from fake_firestore import MemoryDb
 
+import services.sync.main as sync_main
+from shared.firestore_state import DocStateStore
+from shared.index_guard import document_version, routing_version
+from shared.models import DocState, DocStatus
+from shared.rag_engine import ImportOutcome
+from shared.task_queue import IndexTaskQueue
 
 FILE_ID = "1eetIrUEnpmrFEn9ui2fQ6Yfr2piiBKrv"
 

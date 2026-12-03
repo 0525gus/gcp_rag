@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import subprocess
-import shutil
 import copy
 import io
 import json
 import os
+import shutil
+import subprocess
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -18,7 +18,19 @@ import yaml
 from fastapi.testclient import TestClient
 
 from scripts import dept_config, dept_gui, gcp_cli
-from scripts.console import cloud_registry, core, drive_lookup, environment_setup, provisioning, runtime_deploy, sa_repair, status_checks, sync_history, teardown_flow
+from scripts.console import (
+    cloud_registry,
+    core,
+    drive_lookup,
+    environment_setup,
+    provisioning,
+    runtime_deploy,
+    sa_repair,
+    status_checks,
+    sync_history,
+    teardown_flow,
+)
+
 
 @pytest.fixture()
 def isolated_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:

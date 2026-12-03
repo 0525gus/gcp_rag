@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.cleanup_orphans import (  # noqa: E402
+from scripts.cleanup_orphans import (
     REASON_DELETED,
     REASON_UNKNOWN,
     classify,

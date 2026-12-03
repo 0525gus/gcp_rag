@@ -78,7 +78,7 @@ async def run(args):
                                     contents.append(text)
                                 row["finish_reason"] = choice.get("finish_reason")
                             row["status"] = "ok" if contents else "unexpected_response"
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             row["status"] = "error"
             row["error_type"] = type(exc).__name__
         row["elapsed_s"] = round(time.perf_counter() - started, 3)

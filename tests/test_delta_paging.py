@@ -19,10 +19,10 @@ class _FakeChangesApi:
         self._pages = pages
         self.requested_tokens: list[str] = []
 
-    def changes(self):  # noqa: D102
+    def changes(self):
         return self
 
-    def list(self, **kwargs: Any):  # noqa: D102
+    def list(self, **kwargs: Any):
         self.requested_tokens.append(kwargs["pageToken"])
         idx = int(kwargs["pageToken"].removeprefix("t"))
         return _FakeExec(self._pages[idx])
@@ -53,7 +53,7 @@ def _page(n: int, *, next_token: str | None, new_start: str | None = None) -> di
 def _client(pages: list[dict[str, Any]]) -> tuple[DriveClient, _FakeChangesApi]:
     client = object.__new__(DriveClient)
     api = _FakeChangesApi(pages)
-    client._service = api  # noqa: SLF001
+    client._service = api
     return client, api
 
 
@@ -394,7 +394,7 @@ def test_page_size_never_overshoots_the_requested_limit() -> None:
 
     client = object.__new__(DriveClient)
     api = _SizeAwareApi()
-    client._service = api  # noqa: SLF001
+    client._service = api
 
     changes, token, has_more = client.list_changes("drive", "t0", max_changes=150)
 
