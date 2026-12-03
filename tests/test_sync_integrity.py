@@ -6,9 +6,9 @@ import pytest
 from fastapi import HTTPException
 
 import services.sync.main as sync_main
-import shared.rag_engine as rag_module
+import shared.gcp.rag_engine as rag_module
+from shared.gcp.rag_engine import ImportOutcome, RagEngineClient
 from shared.models import DocState, DocStatus
-from shared.rag_engine import ImportOutcome, RagEngineClient
 
 
 class _Settings:

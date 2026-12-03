@@ -52,7 +52,7 @@ def find_orphans(
 
 
 def _thread_local_get_file() -> Callable[[str], dict[str, Any]]:
-    from shared.drive import DriveClient
+    from shared.gcp.drive import DriveClient
 
     local = threading.local()
 

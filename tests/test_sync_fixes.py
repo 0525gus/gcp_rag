@@ -11,11 +11,11 @@ from settings_presets import NO_LEASES_OR_MAPPINGS
 
 import services.sync.main as sync_main
 from services.sync.main import ReconcileBody, reconcile
-from shared import rag_engine
 from shared.config import Settings
-from shared.firestore_state import DocStateStore
+from shared.gcp import rag_engine
+from shared.gcp.firestore_state import DocStateStore
+from shared.gcp.rag_engine import RagEngineClient
 from shared.models import DocState, DocStatus
-from shared.rag_engine import RagEngineClient
 
 
 class _FakeStore(DocStateStore):
@@ -255,7 +255,7 @@ class _FakeGcsBackend:
 
 
 def _fake_gcs(names: list[str] | dict[str, list[str]]):
-    from shared.gcs import GcsClient
+    from shared.gcp.gcs import GcsClient
 
     client = object.__new__(GcsClient)
     backend = _FakeGcsBackend(names)
@@ -360,7 +360,7 @@ def test_ingest_rejects_blank_file_id() -> None:
 
 
 def test_list_changes_drops_entries_without_file_id(monkeypatch) -> None:
-    from shared.drive import DriveClient
+    from shared.gcp.drive import DriveClient
 
     client = object.__new__(DriveClient)
 

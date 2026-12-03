@@ -9,9 +9,14 @@ from starlette.exceptions import HTTPException
 from test_index_tasks import FILE_ID, setup_job
 
 import services.sync.main as sync_main
-from shared.index_guard import MutationLease, StaleIndexTask, document_mutation, mutation_lock_names
+from shared.gcp.rag_engine import ImportOutcome
+from shared.indexing.guard import (
+    MutationLease,
+    StaleIndexTask,
+    document_mutation,
+    mutation_lock_names,
+)
 from shared.models import DocStatus
-from shared.rag_engine import ImportOutcome
 
 
 def test_concurrent_delivery_performs_rag_mutation_once(monkeypatch):
@@ -246,7 +251,7 @@ def test_legacy_unversioned_task_fails_without_mutation(monkeypatch):
     assert store.get(FILE_ID).status == DocStatus.PARSED
 
 def test_partial_batch_checkpoints_success_and_retries_only_failed_document(monkeypatch):
-    from shared.index_guard import document_version
+    from shared.indexing.guard import document_version
     from shared.models import DocState
 
     store, job, body = setup_job(monkeypatch)
@@ -432,7 +437,7 @@ def test_faculty_and_student_tasks_overlap_end_to_end(monkeypatch):
 
 
 def test_student_part_syncs_a_group_in_one_call(monkeypatch):
-    from shared.index_guard import document_version
+    from shared.indexing.guard import document_version
     from shared.models import DocState
 
     store, job, body = setup_job(monkeypatch, parts=("faculty", "student"))

@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 
 import services.sync.main as sync_main
+from shared.gcp.rag_engine import ImportOutcome
 from shared.models import DocState, DocStatus
-from shared.rag_engine import ImportOutcome
 
 for _key, _val in (
     ("GCP_PROJECT_ID", "test-project"),
@@ -108,7 +108,7 @@ class _GateDrive:
         return self._payload
 
     def resolve_path_context(self, _fid: str, name: str):
-        from shared.path_context import build_path_context
+        from shared.indexing.path_context import build_path_context
 
         return build_path_context(["f"], name)
 

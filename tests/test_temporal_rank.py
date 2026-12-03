@@ -1,5 +1,5 @@
-from shared.lexical_rerank import rrf_rerank
-from shared.temporal_rank import (
+from shared.search.lexical_rerank import rrf_rerank
+from shared.search.temporal_rank import (
     PeriodMetadata,
     extract_period_metadata,
     temporal_compatibility,

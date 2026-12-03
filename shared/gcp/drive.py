@@ -9,10 +9,10 @@ from google.auth import default as google_auth_default
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaIoBaseDownload
 
-from shared.folder_scope import is_under_folder_allowlist
+from shared.indexing.folder_scope import is_under_folder_allowlist
+from shared.indexing.path_context import PathContext, build_path_context
+from shared.indexing.post_metadata import METADATA_MAX_BYTES, PostMetadata, parse_post_metadata
 from shared.models import DriveChange
-from shared.path_context import PathContext, build_path_context
-from shared.post_metadata import METADATA_MAX_BYTES, PostMetadata, parse_post_metadata
 
 logger = logging.getLogger(__name__)
 

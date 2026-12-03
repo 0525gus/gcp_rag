@@ -10,8 +10,8 @@ from types import SimpleNamespace
 import pytest
 from starlette.testclient import TestClient
 
-from shared.mcp_routing import RouteRegistry, key_digest, parse_routes
 from shared.models import Audience, DocState, DocStatus, SearchHit, SearchSource
+from shared.search.mcp_routing import RouteRegistry, key_digest, parse_routes
 
 
 def snapshot():
@@ -278,7 +278,7 @@ def test_key_rotation_revokes_old_key_and_repartitions_cached_search(routed):
 
 
 def test_registry_revocation_is_observed_at_ttl_without_cached_fallback(monkeypatch):
-    import shared.mcp_routing as routing
+    import shared.search.mcp_routing as routing
     current = snapshot()
     now = [100.0]
     reads = []

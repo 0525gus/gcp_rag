@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 import pytest
 from starlette.testclient import TestClient
 
-import shared.search_response as search_response
-from shared.html_text import clean_html_evidence, html_to_text
+import shared.search.response as search_response
+from shared.convert.html_text import clean_html_evidence, html_to_text
 from shared.models import DocState, DocStatus, SearchHit, SearchSource
-from shared.search_postprocess import CHUNK_JOINER, postprocess_hits
-from shared.search_response import response_documents
+from shared.search.postprocess import CHUNK_JOINER, postprocess_hits
+from shared.search.response import response_documents
 
 for key, value in {
     "GCP_PROJECT_ID": "test-project",

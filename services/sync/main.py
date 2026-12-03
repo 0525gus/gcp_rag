@@ -23,25 +23,8 @@ if str(_ROOT) not in sys.path:
 
 from services.sync import metadata_refresh
 from shared.config import Settings, UnknownDriveError, get_settings
-from shared.drive import DriveClient, parse_drive_size
-from shared.firestore_state import DocStateStore
-from shared.gcs import GcsClient, gs_uri
-from shared.hashing import sha256_bytes, sha256_text
-from shared.html_text import html_to_text
-from shared.index_guard import (
-    MutationLease,
-    MutationOwnershipLost,
-    StaleIndexTask,
-    activate,
-    check_active_mutation,
-    check_versions,
-    document_mutation,
-    document_version,
-    mutation_lock_names,
-    routing_version,
-)
-from shared.logging_config import setup_logging
-from shared.mime_types import (
+from shared.convert.html_text import html_to_text
+from shared.convert.mime_types import (
     GOOGLE_EXPORT_MAP,
     IMAGE_OCR_MAX_BYTES,
     IMAGE_OCR_MIME,
@@ -55,23 +38,40 @@ from shared.mime_types import (
     is_hwpx,
     rag_size_limit,
 )
-from shared.models import Audience, DocState, DocStatus, ParseRoute
-from shared.ocr_status import is_empty_ocr_error
-from shared.path_context import (
-    PathContext,
-    build_breadcrumb_markdown,
-)
-from shared.pdf_split import PdfSplitError, split_pdf
-from shared.rag_engine import (
+from shared.convert.ocr_status import is_empty_ocr_error
+from shared.convert.pdf_split import PdfSplitError, split_pdf
+from shared.convert.xlsx_md import XlsxParseError, xlsx_to_markdown
+from shared.gcp.drive import DriveClient, parse_drive_size
+from shared.gcp.firestore_state import DocStateStore
+from shared.gcp.gcs import GcsClient, gs_uri
+from shared.gcp.rag_engine import (
     MAX_IMPORT_URIS,
     ImportOutcome,
     RagEngineClient,
     RagImportThrottledError,
 )
-from shared.rag_mapping import RagFileMapping, RagFileMappingStore
-from shared.search_postprocess import extract_file_id
-from shared.task_queue import IndexTaskQueue
-from shared.xlsx_md import XlsxParseError, xlsx_to_markdown
+from shared.gcp.task_queue import IndexTaskQueue
+from shared.hashing import sha256_bytes, sha256_text
+from shared.indexing.guard import (
+    MutationLease,
+    MutationOwnershipLost,
+    StaleIndexTask,
+    activate,
+    check_active_mutation,
+    check_versions,
+    document_mutation,
+    document_version,
+    mutation_lock_names,
+    routing_version,
+)
+from shared.indexing.path_context import (
+    PathContext,
+    build_breadcrumb_markdown,
+)
+from shared.indexing.rag_mapping import RagFileMapping, RagFileMappingStore
+from shared.logging_config import setup_logging
+from shared.models import Audience, DocState, DocStatus, ParseRoute
+from shared.search.postprocess import extract_file_id
 
 setup_logging()
 logger = logging.getLogger("sync_service")
@@ -888,7 +888,7 @@ def _cleanup_out_of_scope_file(
 @app.post("/sync/ingest")
 def ingest(body: IngestBody) -> dict[str, Any]:
     # 빈 fileId 는 Firestore 문서 경로를 `doc_state/` 로 만들어 400 을 던진다.
-    # 호출측을 고쳐도(shared/drive.py) 이 엔드포인트가 500 으로 죽을 이유는 없다.
+    # 호출측을 고쳐도(shared/gcp/drive.py) 이 엔드포인트가 500 으로 죽을 이유는 없다.
     if not body.file_id.strip():
         raise HTTPException(status_code=400, detail="fileId is required")
 
@@ -1103,7 +1103,7 @@ def _effective_limit(settings: Settings, ext: str) -> int:
     매일 재시도만 반복한다. 그래서 한도를 넘겨 올려봐야 의미가 없고,
     MAX_GCS_BYTES 는 그보다 더 조이고 싶을 때만 쓰인다.
 
-    타입별 한도표는 shared/mime_types.py 가 단일 소스다(rag_size_limit).
+    타입별 한도표는 shared/convert/mime_types.py 가 단일 소스다(rag_size_limit).
     """
     return min(settings.max_gcs_bytes, rag_size_limit(ext))
 

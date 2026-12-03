@@ -12,7 +12,7 @@ from scripts.eval_retrieval_channels import (
     write_flat_tables,
 )
 from shared.models import DocState, DocStatus, SearchHit, SearchSource
-from shared.retrieval_channels import RETRIEVAL_CHANNELS, rank_channel
+from shared.search.retrieval_channels import RETRIEVAL_CHANNELS, rank_channel
 
 
 def test_individual_channel_rankings_preserve_one_vector_candidate_pool():

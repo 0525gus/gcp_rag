@@ -5,11 +5,11 @@ from unittest.mock import MagicMock
 import pytest
 
 from services.sync import main as sync
-from shared.drive import DriveClient
+from shared.gcp.drive import DriveClient
+from shared.indexing.path_context import build_breadcrumb_markdown, build_path_context
+from shared.indexing.post_metadata import METADATA_MAX_BYTES, parse_post_metadata
 from shared.models import DocState, DocStatus
-from shared.path_context import build_breadcrumb_markdown, build_path_context
-from shared.post_metadata import METADATA_MAX_BYTES, parse_post_metadata
-from shared.search_postprocess import citation_label
+from shared.search.postprocess import citation_label
 
 
 def test_metadata_validates_two_fields_and_ignores_extra_fields():

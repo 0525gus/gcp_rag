@@ -1,6 +1,6 @@
 from shared.models import SearchHit, SearchSource
-from shared.query_rewriter import safe_rewrite, should_rewrite_query
-from shared.search_fusion import rrf_merge_hit_lists
+from shared.search.fusion import rrf_merge_hit_lists
+from shared.search.query_rewriter import safe_rewrite, should_rewrite_query
 
 
 def test_safe_rewrite_preserves_numbers_and_sensitive_conditions():

@@ -278,7 +278,7 @@ class Settings:
     # 동시 4 + 페이싱 0.25 면 약 6건/초라 여유가 빠듯하니 그보다 낮게 잡을 것.
     rag_delete_concurrency: int = 1
     # 우리가 정한 '메모리에 올려도 되는 최대치'. RAG import 한도와는 다른 값이다
-    # (그건 shared/mime_types.rag_size_limit — PDF/DOCX 50MB, 나머지 10MB).
+    # (그건 shared/convert/mime_types.rag_size_limit — PDF/DOCX 50MB, 나머지 10MB).
     #
     # **RAG PDF 한도(50MB)보다 커야 한다.** 같으면 분할 구간이 열리지 않는다:
     # 다운로드 전 게이트가 이 값으로 막는데 분할 트리거는 min(이 값, 50MB) 초과라,

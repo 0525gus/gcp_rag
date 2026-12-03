@@ -1,4 +1,4 @@
-from shared.metadata_rank import MetadataFeatures, metadata_features
+from shared.search.metadata_rank import MetadataFeatures, metadata_features
 
 
 def test_sequence_exact_match_and_conflict():

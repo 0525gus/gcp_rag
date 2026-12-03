@@ -7,7 +7,7 @@ from google.cloud import documentai
 from PIL import Image, UnidentifiedImageError
 
 from shared.config import Settings
-from shared.mime_types import (
+from shared.convert.mime_types import (
     IMAGE_OCR_MAX_BYTES,
     IMAGE_OCR_MAX_PIXELS,
     IMAGE_OCR_MIME,

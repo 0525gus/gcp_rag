@@ -9,7 +9,7 @@ import pytest
 
 openpyxl = pytest.importorskip("openpyxl")
 
-from shared.xlsx_md import MAX_BYTES, XlsxParseError, xlsx_to_markdown
+from shared.convert.xlsx_md import MAX_BYTES, XlsxParseError, xlsx_to_markdown
 
 
 def _book(sheets: dict[str, list[list[object]]]) -> bytes:
@@ -209,7 +209,7 @@ def test_workbook_without_merges_is_unaffected() -> None:
 
 
 def test_merge_propagation_never_overwrites_a_real_value() -> None:
-    from shared.xlsx_md import _sheet_rows
+    from shared.convert.xlsx_md import _sheet_rows
 
     class _Ws:
         min_row = 1
@@ -223,7 +223,7 @@ def test_merge_propagation_never_overwrites_a_real_value() -> None:
 
 
 def test_merge_read_failure_falls_back_to_plain_conversion(monkeypatch) -> None:
-    import shared.xlsx_md as mod
+    import shared.convert.xlsx_md as mod
 
     monkeypatch.setattr(mod, "_sheet_xml_paths", lambda _zf: (_ for _ in ()).throw(RuntimeError("boom")))
     data = _book_merged([["분류", "항목"], ["교육", "강의"], [None, "실습"]], ["A2:A3"])

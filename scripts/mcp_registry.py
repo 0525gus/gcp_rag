@@ -10,7 +10,7 @@ from google.auth.transport.requests import AuthorizedSession
 from google.cloud import firestore
 from google.oauth2.credentials import Credentials
 
-from shared.mcp_routing import key_digest, parse_routes
+from shared.search.mcp_routing import key_digest, parse_routes
 
 SECRET_ID = "rag-mcp-departments"
 

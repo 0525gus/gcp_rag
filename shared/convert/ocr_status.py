@@ -1,6 +1,6 @@
 import json
 
-from shared.mime_types import IMAGE_OCR_MIME
+from shared.convert.mime_types import IMAGE_OCR_MIME
 
 
 def is_empty_ocr_error(reason, mime_type):

@@ -5,10 +5,10 @@ from typing import Any
 import pytest
 
 import services.sync.main as sync_main
-from shared.gcs import GcsClient
+from shared.gcp.gcs import GcsClient
+from shared.gcp.rag_engine import ImportOutcome
 from shared.models import DocState, DocStatus, SearchHit, SearchSource
-from shared.rag_engine import ImportOutcome
-from shared.search_postprocess import postprocess_hits
+from shared.search.postprocess import postprocess_hits
 
 
 class _LinkStore:
@@ -55,7 +55,7 @@ class _Drive:
         return b"content"
 
     def resolve_path_context(self, _fid: str, name: str):
-        from shared.path_context import build_path_context
+        from shared.indexing.path_context import build_path_context
 
         return build_path_context(["folder"], name)
 

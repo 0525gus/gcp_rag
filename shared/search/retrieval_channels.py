@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-from shared.lexical_rerank import bm25_scores, title_scores
-from shared.metadata_rank import metadata_feature_scores
-from shared.temporal_rank import temporal_scores
+from shared.search.lexical_rerank import bm25_scores, title_scores
+from shared.search.metadata_rank import metadata_feature_scores
+from shared.search.temporal_rank import temporal_scores
 
 RetrievalChannel = Literal["vector", "body", "title", "bundle", "metadata"]
 RETRIEVAL_CHANNELS: tuple[RetrievalChannel, ...] = (
